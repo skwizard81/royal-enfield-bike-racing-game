@@ -2,9 +2,9 @@
 
 Unofficial fan project.
 
-**[Play it in your browser](https://skwizard81.github.io/royal-enfield-bike-racing-game/)** (keyboard needed).
+**[Play it in your browser](https://skwizard81.github.io/royal-enfield-bike-racing-game/)** (computer or phone).
 
-A 3-lap motorcycle race against 7 computer riders on a coastal city track at sunset. It runs in the browser and needs a keyboard.
+A 3-lap motorcycle race against 7 computer riders on a coastal city track at sunset. It runs in the browser, on a computer or a phone.
 
 ![The player's Scram 411](docs/screenshot.jpg)
 
@@ -32,6 +32,10 @@ If macOS blocks the file, run `npm start` in this folder instead.
 | P or Esc | Pause |
 | M | Mute |
 | R | Restart |
+
+## On a phone
+
+Hold the phone sideways. Hold the screen to speed up, lift to slow down and brake, tilt to steer, and use the NITRO button for a burst. If the tilt sensor is off or refused, drag your finger left and right to steer. Phones get lighter graphics.
 
 ## Bikes
 

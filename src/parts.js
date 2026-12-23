@@ -1,8 +1,12 @@
 import * as THREE from 'three';
+import { MOBILE } from './device.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Right-hand grip position for each riding posture. */
+// Phones build every round part with fewer faces.
+const faces = (n) => (MOBILE ? Math.max(6, Math.round(n * 0.4)) : n);
+
 export const GRIPS = { upright: [0.34, 1.085, 0.25], sport: [0.29, 0.95, 0.36], cruiser: [0.37, 1.09, 0.17] };
 
 export const FRONT_Z = 0.73;
@@ -31,21 +35,21 @@ export function at(geo, p, rot = [0, 0, 0], scale = [1, 1, 1]) {
 }
 
 export const tube = (points, r, segs = 32) =>
-  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(vec), false, 'catmullrom', 0.3), segs, r, 10);
+  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(vec), false, 'catmullrom', 0.3), faces(segs), r, faces(10));
 
 /** Straight round bar from `a` to `b`. */
 export function rod(a, b, r, r2 = r, sides = 16) {
   const dir = vec(b).sub(vec(a));
-  const g = new THREE.CylinderGeometry(r2, r, dir.length(), sides);
+  const g = new THREE.CylinderGeometry(r2, r, dir.length(), faces(sides));
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize()));
   return at(g, vec(a).addScaledVector(dir, 0.5).toArray());
 }
 
-export const box = (w, h, d, r, p, rot) => at(new RoundedBoxGeometry(w, h, d, 3, r), p, rot);
-export const ball = (p, scale, sides = 24) => at(new THREE.SphereGeometry(1, sides, sides * 0.7), p, [0, 0, 0], scale);
+export const box = (w, h, d, r, p, rot) => at(new RoundedBoxGeometry(w, h, d, MOBILE ? 1 : 3, r), p, rot);
+export const ball = (p, scale, sides = 24) => at(new THREE.SphereGeometry(1, faces(sides), faces(sides * 0.7)), p, [0, 0, 0], scale);
 /** Disc or drum whose axis runs across the bike. */
-export const drum = (p, r, width, sides = 32) => at(new THREE.CylinderGeometry(r, r, width, sides), p, [0, 0, Math.PI / 2]);
-export const ring = (p, r, t, rot = [0, Math.PI / 2, 0]) => at(new THREE.TorusGeometry(r, t, 10, 48), p, rot);
+export const drum = (p, r, width, sides = 32) => at(new THREE.CylinderGeometry(r, r, width, faces(sides)), p, [0, 0, Math.PI / 2]);
+export const ring = (p, r, t, rot = [0, Math.PI / 2, 0]) => at(new THREE.TorusGeometry(r, t, faces(10), faces(48)), p, rot);
 
 /** Mudguard: a curved band wrapped around a wheel, angles measured from the front toward the top. */
 export function guard(center, radius, from, to, width, droop) {
@@ -106,7 +110,7 @@ export function wheel(radius, kind, width, disc, { knobby, pinstripe } = {}) {
     const a = -Math.PI * 0.82 + (i / 20) * Math.PI * 1.64;
     profile.push(new THREE.Vector2(radius - tyre * 1.3 + Math.cos(a) * tyre * 1.3, Math.sin(a) * tyre));
   }
-  w.add(shared.rubber, at(new THREE.LatheGeometry(profile, 56), [0, 0, 0], [0, 0, Math.PI / 2]));
+  w.add(shared.rubber, at(new THREE.LatheGeometry(profile, faces(56)), [0, 0, 0], [0, 0, Math.PI / 2]));
   for (let i = 0; i < 44; i++) {
     const a = (i / 44) * Math.PI * 2;
     for (const s of [-1, 1]) {
@@ -121,7 +125,7 @@ export function wheel(radius, kind, width, disc, { knobby, pinstripe } = {}) {
   }
   if (pinstripe) for (const s of [-1, 1]) w.add(pinstripe, ring([s * tyre * 0.96, 0, 0], rim - 0.026, 0.0055));
   for (const s of [-1, 1]) w.add(kind === 'alloy' || pinstripe ? shared.black : shared.alloy, ring([s * tyre * 0.55, 0, 0], rim, 0.011));
-  w.add(shared.black, at(new THREE.CylinderGeometry(rim, rim, tyre * 1.1, 48, 1, true), [0, 0, 0], [0, 0, Math.PI / 2]));
+  w.add(shared.black, at(new THREE.CylinderGeometry(rim, rim, tyre * 1.1, faces(48), 1, true), [0, 0, 0], [0, 0, Math.PI / 2]));
   w.add(shared.engine, drum([0, 0, 0], 0.052, width * 1.25));
   w.add(shared.chrome, drum([0, 0, 0], 0.016, width * 1.9, 12));
   if (kind === 'alloy') {
@@ -139,8 +143,8 @@ export function wheel(radius, kind, width, disc, { knobby, pinstripe } = {}) {
   }
   if (disc) {
     const x = disc * (tyre + 0.012);
-    w.add(shared.alloy, at(new THREE.RingGeometry(0.085, 0.14, 48), [x, 0, 0], [0, Math.PI / 2, 0]));
-    w.add(shared.alloy, at(new THREE.RingGeometry(0.085, 0.14, 48), [x, 0, 0], [0, -Math.PI / 2, 0]));
+    w.add(shared.alloy, at(new THREE.RingGeometry(0.085, 0.14, faces(48)), [x, 0, 0], [0, Math.PI / 2, 0]));
+    w.add(shared.alloy, at(new THREE.RingGeometry(0.085, 0.14, faces(48)), [x, 0, 0], [0, -Math.PI / 2, 0]));
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
       w.add(shared.black, rod([x, 0, 0], [x, Math.sin(a) * 0.09, Math.cos(a) * 0.09], 0.01, 0.007, 8));

@@ -13,6 +13,8 @@ import { MODELS } from './enfield.js';
 import { LAPS, LEVELS, brakeWarning, createRacers, standings, stepRace } from './race.js';
 import { createAudio } from './audio.js';
 import { clamp, damp } from './util.js';
+import { MOBILE } from './device.js';
+import { createTouch } from './touch.js';
 
 const $ = (id) => document.getElementById(id);
 // The last entry is the player.
@@ -27,20 +29,24 @@ const LOOKS = [
   { model: 'scram', paint: 0xe60f08, trim: 0x0e0e10, suit: 0x17171d, accent: 0xe01b2c },
 ];
 
-const renderer = new THREE.WebGLRenderer({ canvas: $('view'), powerPreference: 'high-performance' });
+document.body.classList.toggle('touch', MOBILE);
+const touch = MOBILE ? createTouch() : null;
+
+// Phones draw straight to the screen: no bloom, blur or moving shadows.
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), powerPreference: 'high-performance', antialias: MOBILE });
 let quality = Math.min(devicePixelRatio, 1.5);
 renderer.setPixelRatio(quality);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.72;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !MOBILE;
 renderer.info.autoReset = false;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.2, 6000);
 scene.fog = new THREE.FogExp2(0x8f7488, 0.0012);
 
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: MOBILE ? 0 : 4 }));
 composer.setPixelRatio(quality);
 composer.setSize(innerWidth, innerHeight);
 composer.addPass(new RenderPass(scene, camera));
@@ -116,8 +122,9 @@ async function load() {
   const model = (name) => gltf.loadAsync(`${import.meta.env.BASE_URL}assets/models/${name}/${name}.gltf`);
   const [sky, lamp, rocks] = await Promise.all([
     new HDRLoader(manager).loadAsync(`${import.meta.env.BASE_URL}assets/sky.hdr`),
-    model('street_lamp_01'),
-    model('coast_rocks_01'),
+    // Phones build simple ones in code, which also saves the download.
+    MOBILE ? null : model('street_lamp_01'),
+    MOBILE ? null : model('coast_rocks_01'),
   ]);
   sunDir = sunDirection(sky);
   // The raw sun is thousands of times brighter than the sky and would bloom over the whole screen.
@@ -143,7 +150,7 @@ async function load() {
   scene.add(sun, sun.target);
 
   track = createTrack();
-  world = buildWorld(scene, track, textures, { lamp: lamp.scene, rocks: rocks.scene });
+  world = buildWorld(scene, track, textures, { lamp: lamp?.scene, rocks: rocks?.scene });
   manager.onProgress = () => {};
   bikes = LOOKS.map((look) => {
     const bike = createBike(look.model, look);
@@ -152,7 +159,8 @@ async function load() {
   });
   reset('menu');
   await renderer.compileAsync(scene, camera);
-  $('status').innerHTML = 'Press <kbd>Enter</kbd> to race';
+  $('status').innerHTML = MOBILE ? 'Hold the screen to speed up, lift to slow down, tilt to steer' : 'Press <kbd>Enter</kbd> to race';
+  $('go').hidden = !MOBILE;
 }
 
 function setLevel(name) {
@@ -180,25 +188,55 @@ function reset(next) {
 addEventListener('keydown', (e) => {
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   keys[e.code] = true;
-  if (e.repeat || state === 'loading') return;
+  if (!e.repeat) press(e.code);
+});
+
+/** Acts on a key, or on the on-screen button that stands for it. */
+function press(code) {
+  if (state === 'loading') return;
   audio.start();
-  if (e.code === 'Enter' && (state === 'menu' || state === 'finished')) reset('countdown');
-  const picked = { Digit1: 'easy', Digit2: 'medium', Digit3: 'hard' }[e.code];
+  if (code === 'Enter' && (state === 'menu' || state === 'finished')) reset('countdown');
+  const picked = { Digit1: 'easy', Digit2: 'medium', Digit3: 'hard' }[code];
   if (picked && state === 'menu') {
     setLevel(picked);
     reset('menu');
   }
-  if (e.code === 'KeyQ' && (state === 'finished' || state === 'paused')) reset('menu');
-  if (e.code === 'KeyR' && state !== 'menu') reset('countdown');
-  if (e.code === 'KeyC') cameraMode = (cameraMode + 1) % 3;
-  if (e.code === 'KeyM') audio.toggleMute();
-  if (e.code === 'KeyP' || e.code === 'Escape') {
+  if (code === 'KeyQ' && (state === 'finished' || state === 'paused')) reset('menu');
+  if (code === 'KeyR' && state !== 'menu') reset('countdown');
+  if (code === 'KeyC') cameraMode = (cameraMode + 1) % 3;
+  if (code === 'KeyM') audio.toggleMute();
+  if (code === 'KeyP' || code === 'Escape') {
     if (state === 'paused') state = resumeState;
     else if (state === 'race' || state === 'countdown') [resumeState, state] = [state, 'paused'];
     $('pause').hidden = state !== 'paused';
     if (state === 'paused') audio.silence();
   }
-});
+}
+
+for (const button of document.querySelectorAll('[data-press]')) {
+  button.addEventListener('click', () => {
+    button.blur();
+    if (MOBILE && button.dataset.press === 'Enter') startTouchRace();
+    press(button.dataset.press);
+  });
+}
+
+/** Uses the tap to unlock the tilt sensor and, where the phone allows it, go full screen. */
+function startTouchRace() {
+  touch.enableTilt();
+  document.documentElement
+    .requestFullscreen?.()
+    .then(() => screen.orientation.lock?.('landscape'))
+    .catch(() => {});
+}
+
+// Turning the phone upright or switching apps pauses the race.
+const pauseIfRacing = () => (state === 'race' || state === 'countdown') && press('KeyP');
+if (MOBILE) {
+  matchMedia('(orientation: portrait)').addEventListener('change', (e) => e.matches && pauseIfRacing());
+  document.addEventListener('visibilitychange', () => document.hidden && pauseIfRacing());
+}
+
 $('levels').addEventListener('click', (e) => {
   const name = e.target.closest('button')?.dataset.level;
   if (!name || state !== 'menu') return;
@@ -209,7 +247,7 @@ $('levels').addEventListener('click', (e) => {
 addEventListener('keyup', (e) => (keys[e.code] = false));
 addEventListener('blur', () => Object.keys(keys).forEach((k) => (keys[k] = false)));
 
-const readInput = () => ({
+const readKeys = () => ({
   throttle: !!(keys.ArrowUp || keys.KeyW),
   brake: !!(keys.ArrowDown || keys.KeyS),
   steer: (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0),
@@ -338,6 +376,7 @@ function frame(now) {
   const dt = Math.min(raw, 0.05);
 
   if (state !== 'paused') {
+    const input = touch ? touch.read(dt) : readKeys();
     elapsed += dt;
     if (state === 'countdown') {
       const before = Math.floor(countdown);
@@ -351,7 +390,7 @@ function frame(now) {
       else racers.forEach((r) => !r.finish && r.s >= LAPS * track.length && (r.finish = clock));
       countdown -= dt;
       if (countdown < 0.2) $('count').textContent = '';
-      stepRace(racers, track, readInput(), clock, dt);
+      stepRace(racers, track, input, clock, dt);
       shake = damp(shake, 0, 6, dt);
       if (racers[7].hits > hits) {
         hits = racers[7].hits;
@@ -365,20 +404,20 @@ function frame(now) {
     world.update(elapsed);
     const rpm = hud();
     if (state === 'race' || state === 'countdown') {
-      const input = readInput();
       audio.update(state === 'race' ? rpm : input.throttle ? 0.6 : 0.1, racers[7].v, input.throttle, racers[7].boosting);
     } else audio.silence();
   }
   renderer.info.reset();
-  composer.render();
+  if (MOBILE) renderer.render(scene, camera);
+  else composer.render();
 
-  // Lower the resolution if the Mac cannot hold a smooth frame rate.
+  // Lower the resolution if the device cannot hold a smooth frame rate.
   // A one-off stall, such as loading or switching tabs, says nothing about frame rate.
   if (raw > 0.25) return;
   frames++;
   sampled += raw;
   if (sampled > 3) {
-    if (frames / sampled < 48 && quality > 0.9 && !document.hidden) {
+    if (frames / sampled < 48 && quality > (MOBILE ? 0.8 : 0.9) && !document.hidden) {
       quality -= 0.2;
       renderer.setPixelRatio(quality);
       composer.setPixelRatio(quality);

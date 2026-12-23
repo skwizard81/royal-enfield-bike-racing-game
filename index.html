@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Royal Enfield Bike Racing Game</title>
 <link rel="stylesheet" href="/src/style.css" />
 </head>
@@ -19,7 +20,12 @@
     <div id="gear">N</div>
     <div class="bar"><i id="rpm"></i></div>
     <div class="bar nitro"><i id="nitro"></i></div>
-    <small>NITRO (SPACE)</small>
+    <small class="keys">NITRO (SPACE)</small>
+  </div>
+  <button id="boost" class="touch-only">NITRO</button>
+  <div id="tools" class="touch-only">
+    <button data-press="KeyP" aria-label="Pause">❚❚</button>
+    <button data-press="KeyC">VIEW</button>
   </div>
 </div>
 <div id="count"></div>
@@ -29,19 +35,21 @@
   <h1>ROYAL ENFIELD <em>BIKE RACING GAME</em></h1>
   <p class="fan">Unofficial fan game. Not affiliated with or endorsed by Royal Enfield.</p>
   <p id="status">Loading…</p>
+  <button id="go" data-press="Enter" hidden>RACE</button>
   <div id="levels">
     <button data-level="easy"><kbd>1</kbd> Easy</button>
     <button data-level="medium"><kbd>2</kbd> Medium</button>
     <button data-level="hard"><kbd>3</kbd> Hard</button>
   </div>
-  <ul>
+  <ul class="keys">
     <li><kbd>↑</kbd>/<kbd>W</kbd> throttle</li><li><kbd>↓</kbd>/<kbd>S</kbd> brake</li>
     <li><kbd>←</kbd><kbd>→</kbd>/<kbd>A</kbd><kbd>D</kbd> steer</li><li><kbd>Space</kbd> nitro</li>
     <li><kbd>C</kbd> camera</li><li><kbd>Enter</kbd> start</li><li><kbd>P</kbd> pause</li><li><kbd>M</kbd> mute</li><li><kbd>R</kbd> restart</li>
   </ul>
 </div>
-<div id="result" class="screen" hidden><h2 id="headline"></h2><ol id="table"></ol><p>Press <kbd>Enter</kbd> to race again, or <kbd>Q</kbd> to change difficulty</p></div>
-<div id="pause" class="screen" hidden><h2>Paused</h2><p>Press <kbd>P</kbd> to resume</p></div>
+<div id="result" class="screen" hidden><h2 id="headline"></h2><ol id="table"></ol><p class="keys">Press <kbd>Enter</kbd> to race again, or <kbd>Q</kbd> to change difficulty</p><div class="actions touch-only"><button data-press="Enter">Race again</button><button data-press="KeyQ">Menu</button></div></div>
+<div id="pause" class="screen" hidden><h2>Paused</h2><p class="keys">Press <kbd>P</kbd> to resume</p><div class="actions touch-only"><button data-press="KeyP">Resume</button><button data-press="KeyQ">Menu</button></div></div>
+<div id="rotate"><p>Turn your phone sideways to race</p></div>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

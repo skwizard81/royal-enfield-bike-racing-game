@@ -1,10 +1,13 @@
+import { MOBILE } from './device.js';
 import * as THREE from 'three';
 import { blend, limb, oval, sculpt } from './sculpt.js';
 import { GRIPS } from './enfield.js';
 import { canvasTexture, rand } from './util.js';
 
 const V = (p) => new THREE.Vector3(...p);
-const CELL = 0.006;
+// Phones sculpt the riders at half the resolution, which loads faster and draws far fewer faces.
+const COARSE = MOBILE ? 2.2 : 1;
+const CELL = 0.006 * COARSE;
 
 // Fine leather grain, so highlights break up like real hide.
 const grain = canvasTexture(256, 256, (g) => {
@@ -143,7 +146,7 @@ function geometry(name) {
       sides: shapes.sides,
       back: posture.back,
       suit: sculpt(shapes.suit, [-0.48, 0.3, -0.52], [0.48, 1.6, 0.5], CELL),
-      gloves: sculpt(shapes.gloves, [-0.48, grip[1] - 0.15, grip[2] - 0.3], [0.48, grip[1] + 0.2, grip[2] + 0.16], 0.005),
+      gloves: sculpt(shapes.gloves, [-0.48, grip[1] - 0.15, grip[2] - 0.3], [0.48, grip[1] + 0.2, grip[2] + 0.16], 0.005 * COARSE),
       boots: sculpt(shapes.boots, [-0.3, 0.28, -0.34], [0.3, 0.68, 0.44], CELL),
     });
   }
@@ -201,7 +204,7 @@ function liverySuit(geo, sides, back, suitColor, accentColor) {
 /** Splits the helmet surface into paint, visor, trim and stripe materials. */
 function helmetGeometry() {
   if (helmetGeo) return helmetGeo;
-  const geo = sculpt(helmetShell, [-0.16, -0.16, -0.21], [0.16, 0.16, 0.18], 0.0045);
+  const geo = sculpt(helmetShell, [-0.16, -0.16, -0.21], [0.16, 0.16, 0.18], 0.0045 * COARSE);
   const p = geo.attributes.position;
   const groups = [[], [], [], []];
   const index = geo.index.array;

@@ -110,6 +110,28 @@ function palmTree() {
   return tree;
 }
 
+/** Few-face stand-ins for the downloaded lamp and rocks, which are far too detailed for a phone. */
+function simpleLamp() {
+  const metal = new THREE.MeshStandardMaterial({ color: 0x1c1d22, metalness: 0.7, roughness: 0.45 });
+  const lamp = new THREE.Group();
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 3.3, 6).translate(0, 1.65, 0), metal);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.18, 6).translate(0, 3.54, 0), metal);
+  lamp.add(post, cap);
+  return lamp;
+}
+
+function simpleRocks() {
+  const stone = new THREE.MeshStandardMaterial({ color: 0x4d4641, roughness: 0.95, flatShading: true });
+  const rocks = new THREE.Group();
+  for (let i = 0; i < 9; i++) {
+    const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(rand(1.2, 3), 0), stone);
+    rock.position.set(rand(-9, 9), rand(0, 0.8), rand(-4, 4));
+    rock.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3));
+    rocks.add(rock);
+  }
+  return rocks;
+}
+
 /** Wall texture plus a matching glow map for the windows that are lit. */
 function facade(wall, litChance) {
   const cells = [];
@@ -315,7 +337,7 @@ export function buildWorld(scene, track, loader, models) {
     lamps.push(place(p.pos.x, 0, p.pos.z, Math.atan2(p.tan.x, p.tan.z), 1.5));
     bulbs.push(place(p.pos.x, 5.0, p.pos.z));
   }
-  scatterChunks(scene, models.lamp, lamps, true);
+  scatterChunks(scene, models.lamp ?? simpleLamp(), lamps, true);
   scatter(scene, new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 5, 2) })), bulbs, false);
 
   // Palms line the road and dot the beach.
@@ -336,7 +358,7 @@ export function buildWorld(scene, track, loader, models) {
 
   const rocks = [];
   for (let z = -900; z < 900; z += 260) rocks.push(place(LAND_EDGE + 30, -0.9, z + rand(-30, 30), Math.PI / 2 + rand(-0.15, 0.15), 1, 1.3, 0.6));
-  scatter(scene, models.rocks, rocks, false);
+  scatter(scene, models.rocks ?? simpleRocks(), rocks, false);
 
   buildCity(scene, track);
 
