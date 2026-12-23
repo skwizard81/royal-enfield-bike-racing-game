@@ -1,0 +1,10 @@
+{
+  "name": "Royal Enfield Bike Racing Game (unofficial)",
+  "short_name": "RE Racing",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0d0b14",
+  "theme_color": "#0d0b14",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}

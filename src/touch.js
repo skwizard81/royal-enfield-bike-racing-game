@@ -29,8 +29,8 @@ export function createTouch() {
   };
 
   addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button:not(#boost)')) return;
-    fingers.set(e.pointerId, { start: e.clientX, x: e.clientX, boost: !!e.target.closest('#boost') });
+    if (e.target.closest('button:not(#boost, #fire, #kick)')) return;
+    fingers.set(e.pointerId, { start: e.clientX, x: e.clientX, button: e.target.closest('#boost, #fire, #kick')?.id });
   });
   addEventListener('pointermove', (e) => {
     const finger = fingers.get(e.pointerId);
@@ -57,11 +57,14 @@ export function createTouch() {
       const all = [...fingers.values()];
       const throttle = all.length > 0;
       released = throttle ? 0 : released + dt;
-      const drive = all.find((f) => !f.boost);
+      const drive = all.find((f) => !f.button);
+      const pressed = (id) => all.some((f) => f.button === id);
       return {
         throttle,
         brake: released > BRAKE_AFTER,
-        boost: all.some((f) => f.boost),
+        boost: pressed('boost'),
+        fire: pressed('fire'),
+        kick: pressed('kick'),
         steer: tilted ? tilt : drive ? clamp((drive.x - drive.start) / DRAG, -1, 1) : 0,
       };
     },

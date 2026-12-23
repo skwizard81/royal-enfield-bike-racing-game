@@ -4,6 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Royal Enfield Bike Racing Game</title>
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="/icon.png" />
 <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
@@ -18,16 +23,21 @@
   <div id="dash">
     <div><b id="speed">0</b><small>KM/H</small></div>
     <div id="gear">N</div>
+    <div class="bar health"><i id="health"></i></div>
     <div class="bar"><i id="rpm"></i></div>
     <div class="bar nitro"><i id="nitro"></i></div>
     <small class="keys">NITRO (SPACE)</small>
   </div>
   <button id="boost" class="touch-only">NITRO</button>
+  <button id="fire" class="touch-only">FIRE</button>
+  <button id="kick" class="touch-only">KICK</button>
   <div id="tools" class="touch-only">
     <button data-press="KeyP" aria-label="Pause">❚❚</button>
     <button data-press="KeyC">VIEW</button>
   </div>
 </div>
+<div id="hurt"></div>
+<div id="downed" hidden>KNOCKED DOWN</div>
 <div id="count"></div>
 <div id="warn" hidden></div>
 <div id="draft" hidden>SLIPSTREAM</div>
@@ -43,12 +53,13 @@
   </div>
   <ul class="keys">
     <li><kbd>↑</kbd>/<kbd>W</kbd> throttle</li><li><kbd>↓</kbd>/<kbd>S</kbd> brake</li>
-    <li><kbd>←</kbd><kbd>→</kbd>/<kbd>A</kbd><kbd>D</kbd> steer</li><li><kbd>Space</kbd> nitro</li>
+    <li><kbd>←</kbd><kbd>→</kbd>/<kbd>A</kbd><kbd>D</kbd> steer</li><li><kbd>Space</kbd> nitro</li><li><kbd>F</kbd> shoot</li><li><kbd>G</kbd> kick</li>
     <li><kbd>C</kbd> camera</li><li><kbd>Enter</kbd> start</li><li><kbd>P</kbd> pause</li><li><kbd>M</kbd> mute</li><li><kbd>R</kbd> restart</li>
   </ul>
 </div>
 <div id="result" class="screen" hidden><h2 id="headline"></h2><ol id="table"></ol><p class="keys">Press <kbd>Enter</kbd> to race again, or <kbd>Q</kbd> to change difficulty</p><div class="actions touch-only"><button data-press="Enter">Race again</button><button data-press="KeyQ">Menu</button></div></div>
 <div id="pause" class="screen" hidden><h2>Paused</h2><p class="keys">Press <kbd>P</kbd> to resume</p><div class="actions touch-only"><button data-press="KeyP">Resume</button><button data-press="KeyQ">Menu</button></div></div>
+<div id="fs" hidden><div><p id="fs-text"></p><div class="row"><button id="fs-go">Go full screen</button><button id="fs-skip">Not now</button></div></div></div>
 <div id="rotate"><p>Turn your phone sideways to race</p></div>
 <script type="module" src="/src/main.js"></script>
 </body>

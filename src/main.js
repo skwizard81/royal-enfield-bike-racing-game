@@ -12,9 +12,12 @@ import { createBike } from './bike.js';
 import { MODELS } from './enfield.js';
 import { LAPS, LEVELS, brakeWarning, createRacers, standings, stepRace } from './race.js';
 import { createAudio } from './audio.js';
+import { stepCombat } from './combat.js';
+import { createEffects } from './fx.js';
 import { clamp, damp } from './util.js';
 import { MOBILE } from './device.js';
 import { createTouch } from './touch.js';
+import { offerFullScreen } from './fullscreen.js';
 
 const $ = (id) => document.getElementById(id);
 // The last entry is the player.
@@ -113,6 +116,8 @@ let track;
 let world;
 let sun;
 let sunDir;
+let effects;
+let hurtFlash = 0;
 
 async function load() {
   const manager = new THREE.LoadingManager();
@@ -157,10 +162,12 @@ async function load() {
     scene.add(bike.root);
     return bike;
   });
+  effects = createEffects(scene);
   reset('menu');
   await renderer.compileAsync(scene, camera);
-  $('status').innerHTML = MOBILE ? 'Hold the screen to speed up, lift to slow down, tilt to steer' : 'Press <kbd>Enter</kbd> to race';
+  $('status').innerHTML = MOBILE ? 'Hold the screen to speed up, lift to slow down, tilt to steer, FIRE and KICK to fight' : 'Press <kbd>Enter</kbd> to race';
   $('go').hidden = !MOBILE;
+  if (MOBILE) offerFullScreen();
 }
 
 function setLevel(name) {
@@ -173,7 +180,9 @@ function reset(next) {
   setLevel(level);
   racers = createRacers(level);
   shake = hits = 0;
-  $('warn').hidden = $('draft').hidden = true;
+  $('warn').hidden = $('draft').hidden = $('downed').hidden = true;
+  hurtFlash = 0;
+  $('hurt').style.opacity = 0;
   clock = 0;
   countdown = 3.999;
   state = next;
@@ -252,7 +261,37 @@ const readKeys = () => ({
   brake: !!(keys.ArrowDown || keys.KeyS),
   steer: (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0),
   boost: !!keys.Space,
+  fire: !!keys.KeyF,
+  kick: !!keys.KeyG,
 });
+
+const chest = (r) => bikes[racers.indexOf(r)].root.position.clone().setY(1.15);
+
+/** Turns what happened in the fight into sound, flashes and messages. */
+function fight(events) {
+  const me = racers[7];
+  for (const e of events) {
+    if (e.type === 'shot') {
+      const from = chest(e.from);
+      const ahead = track.at(e.from.s + 45, e.from.d).pos.clone().setY(1);
+      const to = e.to ? chest(e.to) : ahead;
+      // A miss passes just wide of the target.
+      if (e.to && !e.hit) to.x += 1.4;
+      effects.shot(from, to, e.hit);
+      if (e.from === me || e.to === me) audio.beep(e.from === me ? 180 : 130, 0.07);
+    } else if (e.type === 'kick' && e.hit) {
+      effects.spark(chest(e.from));
+      if (e.from === me) audio.beep(95, 0.15);
+    } else if (e.type === 'hurt' && e.who === me) {
+      hurtFlash = 0.6;
+      shake = 0.2;
+      audio.beep(70, 0.2);
+    } else if (e.type === 'fall' && e.who === me) {
+      shake = 0.45;
+      audio.beep(55, 0.6);
+    }
+  }
+}
 
 function placeBikes(dt) {
   racers.forEach((r, i) => {
@@ -261,6 +300,9 @@ function placeBikes(dt) {
     bike.root.position.copy(f.pos);
     bike.root.rotation.y = Math.atan2(f.tan.x, f.tan.z) - Math.atan2(r.vd, Math.max(r.v, 18));
     bike.update(dt, r.v, r.roll, -r.steer * 0.12);
+    bike.act(r, dt);
+    // Blinks while it cannot be hit, just after getting up.
+    bike.root.visible = !(r.safe > 0 && Math.floor(r.safe * 10) % 2);
     bike.flame.visible = r.boosting;
     bike.flame.scale.y = 0.8 + Math.random() * 0.4;
   });
@@ -303,7 +345,7 @@ function moveCamera(dt) {
     camera.fov = damp(camera.fov, 60 + speed * 22 + (me.boosting ? 8 : 0), 5, dt);
   }
   // The rider would block the helmet view.
-  bikes[7].lean.children[1].visible = !(cameraMode === 2 && state !== 'menu');
+  bikes[7].rider.visible = !(cameraMode === 2 && state !== 'menu');
   camera.updateProjectionMatrix();
   grade.uniforms.blur.value = state === 'race' ? Math.max(0, speed - 0.45) * 0.07 + (me.boosting ? 0.035 : 0) : 0;
   sun.target.position.copy(f.pos);
@@ -348,6 +390,9 @@ function hud() {
   $('warn').hidden = !bend;
   $('warn').textContent = bend < 0 ? '◀ BRAKE' : 'BRAKE ▶';
   $('draft').hidden = !(state === 'race' && me.drafting);
+  $('health').style.width = `${me.health}%`;
+  $('downed').hidden = !(state === 'race' && me.down > 0);
+  $('hurt').style.opacity = hurtFlash;
   drawMap();
   return rpm;
 }
@@ -391,6 +436,7 @@ function frame(now) {
       countdown -= dt;
       if (countdown < 0.2) $('count').textContent = '';
       stepRace(racers, track, input, clock, dt);
+      fight(stepCombat(racers, input, level, dt));
       shake = damp(shake, 0, 6, dt);
       if (racers[7].hits > hits) {
         hits = racers[7].hits;
@@ -399,6 +445,8 @@ function frame(now) {
       }
       if (state === 'race' && racers[7].finish) finish();
     }
+    hurtFlash = Math.max(0, hurtFlash - dt * 1.5);
+    effects.update(dt);
     placeBikes(dt);
     moveCamera(dt);
     world.update(elapsed);

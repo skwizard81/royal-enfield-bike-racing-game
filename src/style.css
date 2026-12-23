@@ -70,3 +70,17 @@ ol li span { float: right; font-variant-numeric: tabular-nums; margin-left: 24px
   .touch #top { gap: 24px; }
   .touch .box small { letter-spacing: 1px; }
 }
+
+.bar.health { height: 10px; }
+.bar.health i { background: linear-gradient(90deg, #ff4d4d, #6dff8a); background-size: 240px 100%; }
+#hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 120px 40px #e0101c; }
+#downed { position: fixed; left: 0; right: 0; top: 34%; text-align: center; pointer-events: none; font: italic 800 48px "Avenir Next Condensed", sans-serif; letter-spacing: 4px; color: #ff4d4d; text-shadow: 0 2px 14px #000; }
+.touch button#fire, .touch button#kick { display: block; position: fixed; width: 68px; height: 68px; border-radius: 50%; touch-action: none; }
+.touch button#fire { left: max(30px, env(safe-area-inset-left)); bottom: 126px; border: 2px solid #ff5a4d; background: #2c0b0b99; }
+.touch button#kick { left: calc(max(22px, env(safe-area-inset-left)) + 106px); bottom: 34px; border: 2px solid #ffc14d; background: #2c200b99; }
+
+#fs { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #0d0b14cc; padding: 20px; text-align: center; }
+#fs > div { max-width: 420px; background: #171420; border: 1px solid #fff3; border-radius: 16px; padding: 22px; font-size: 16px; line-height: 1.45; }
+#fs .row { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
+#fs button { border: 1px solid #fff6; border-radius: 10px; background: #0009; padding: 10px 18px; }
+#fs #fs-go { background: #ff7a59; border-color: #ff7a59; }

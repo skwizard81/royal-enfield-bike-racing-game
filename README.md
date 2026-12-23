@@ -28,14 +28,20 @@ If macOS blocks the file, run `npm start` in this folder instead.
 | Down / S | Brake |
 | Left, Right / A, D | Steer |
 | Space | Nitro |
+| F | Shoot |
+| G | Kick |
 | C | Change camera |
 | P or Esc | Pause |
 | M | Mute |
 | R | Restart |
 
+## Fighting
+
+Riders shoot at whoever is ahead of them and kick whoever is alongside, including each other. Your shots hit a rider roughly in line with you, up to 45 m ahead. A rider with no health left falls off, and gets back up after a moment.
+
 ## On a phone
 
-Hold the phone sideways. Hold the screen to speed up, lift to slow down and brake, tilt to steer, and use the NITRO button for a burst. If the tilt sensor is off or refused, drag your finger left and right to steer. Phones get lighter graphics.
+Hold the phone sideways. Hold the screen to speed up, lift to slow down and brake, tilt to steer, and use the NITRO button for a burst, FIRE to shoot and KICK to kick. The game offers full screen; on iPhone, use Share, then Add to Home Screen. If the tilt sensor is off or refused, drag your finger left and right to steer. Phones get lighter graphics.
 
 ## Bikes
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MOBILE } from './device.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HALF_WIDTH } from './track.js';
 import { canvasTexture, loft, rand } from './util.js';
@@ -148,10 +149,15 @@ function facade(wall, litChance) {
       g.fillRect(c.x - 4, c.y - 4, 69, 48);
       g.fillStyle = '#1b2230';
       g.fillRect(c.x, c.y, 61, 40);
+      g.fillStyle = 'rgba(210,190,170,0.22)';
+      g.fillRect(c.x + 2, c.y + 2, rand(6, 20), 36);
       g.fillStyle = 'rgba(255,190,150,0.18)';
       g.fillRect(c.x, c.y, 61, 14);
       g.fillStyle = 'rgba(0,0,0,0.35)';
       g.fillRect(c.x - 8, c.y + 46, 77, 6);
+      g.fillStyle = '#cfc6ba';
+      g.fillRect(c.x + 29, c.y, 3, 40);
+      g.fillRect(c.x, c.y + 13, 61, 2);
     }
   }, { repeat: true });
   const glow = canvasTexture(512, 512, (g) => {
@@ -184,16 +190,123 @@ function block(w, h, d) {
 
 function buildCity(scene, track) {
   const materials = ['#c98f7e', '#d9c3a0', '#7ea3a8', '#b7a5c4', '#8d8f98', '#e0d8cc'].map((c) => facade(c, rand(0.25, 0.6)));
-  const roof = new THREE.MeshStandardMaterial({ color: 0x55504e, roughness: 0.9 });
-  const trim = new THREE.MeshStandardMaterial({ color: 0xe8dfd2, roughness: 0.6 });
+  const std = (color, roughness = 0.7, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
+  const roof = std(0x55504e, 0.9);
+  const trim = std(0xe8dfd2, 0.6);
+  const stone = std(0x8a7f76, 0.85);
+  const rail = std(0x23252b, 0.45, { metalness: 0.7 });
+  const glass = std(0x1d2a36, 0.12, { metalness: 0.6 });
+  const shopLight = std(0x2a2018, 0.4, { emissive: 0xffb866, emissiveIntensity: 0.7 });
+  const door = std(0x4a3226, 0.6);
+  const tiles = std(0x9c4a34, 0.75);
+  const tank = std(0x3b4248, 0.55, { metalness: 0.4 });
+  const awnings = [0xb8342c, 0x1f6f66, 0xd89a2b, 0x2c4f86].map((c) => std(c, 0.65));
   const neon = [[5, 0.5, 2], [0.4, 3.5, 5], [5, 2, 0.4]].map((c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(...c) }));
   const groups = new Map();
+  // Merged per material and per city block, so blocks out of view are not drawn.
+  let cell = '';
   const push = (mat, geo) => {
-    if (!groups.has(mat)) groups.set(mat, []);
-    groups.get(mat).push(geo);
+    if (!groups.has(cell)) groups.set(cell, new Map());
+    const block = groups.get(cell);
+    if (!block.has(mat)) block.set(mat, []);
+    // Box, cylinder and roof shapes can only be merged when none of them is indexed.
+    block.get(mat).push(geo.index ? geo.toNonIndexed() : geo);
   };
+  const at = (x, z) => (cell = `${Math.floor(x / 220)},${Math.floor(z / 220)}`);
+  const pick = (list) => list[Math.floor(rand(0, list.length))];
+  const FLOOR = 26 / 8; // One row of windows in the wall texture.
+
+  /** A street building: shopfronts, floor ledges, window frames, balconies and a dressed roof. */
+  function house(x, z, w, d, floors, ry) {
+    at(x, z);
+    const h = floors * FLOOR;
+    const wall = pick(materials);
+    const put = (m, geo) => push(m, geo.rotateY(ry).translate(x, 0, z));
+    const cube = (m, sx, sy, sz, px, py, pz) => put(m, new THREE.BoxGeometry(sx, sy, sz).translate(px, py, pz));
+    put(wall, block(w, h, d).translate(0, h / 2, 0));
+
+    const awning = pick(awnings);
+    const balconies = rand() < 0.65;
+    // Each side is described along the wall (u), up (y) and out from it (o).
+    for (const [width, out, angle] of [[w, d / 2, 0], [w, d / 2, Math.PI], [d, w / 2, Math.PI / 2], [d, w / 2, -Math.PI / 2]]) {
+      const face = (m, sx, sy, so, u, y, o, tilt = 0) =>
+        put(m, new THREE.BoxGeometry(sx, sy, so).rotateX(tilt).translate(u, y, out + o).rotateY(angle));
+      // Ground floor: lit shop windows between stone pillars, a signboard and an awning.
+      face(stone, width + 0.1, FLOOR, 0.12, 0, FLOOR / 2, 0.02);
+      const bays = Math.max(2, Math.round(width / 4.5));
+      const bay = width / bays;
+      const doorBay = Math.floor(rand(0, bays));
+      for (let i = 0; i < bays; i++) {
+        const u = -width / 2 + bay * (i + 0.5);
+        if (i === doorBay) face(door, 1.3, 2.4, 0.12, u, 1.2, 0.1);
+        else face(rand() < 0.6 ? shopLight : glass, bay - 0.7, 2.1, 0.1, u, 1.3, 0.09);
+        face(trim, 0.32, FLOOR, 0.3, u - bay / 2, FLOOR / 2, 0.12);
+        if (!MOBILE && i !== doorBay) face(rail, 0.08, 2.1, 0.06, u, 1.3, 0.16);
+      }
+      face(trim, 0.32, FLOOR, 0.3, width / 2, FLOOR / 2, 0.12);
+      face(awning, width * 0.94, 0.07, 1.25, 0, 2.68, 0.66, 0.34);
+      face(rail, width * 0.6, 0.55, 0.1, 0, 3.05, 0.18);
+      // Upper floors.
+      for (let k = 1; k < floors; k++) face(trim, width + 0.24, 0.16, 0.24, 0, k * FLOOR + 0.02, 0.08);
+      const columns = Math.floor((width - 2.4) / 3) + 1;
+      for (let c = 0; c < columns; c++) {
+        const u = -width / 2 + ((c * 85 + 42.5) / 512) * 18 + Math.floor(c / 6) * 18 * (1 - 510 / 512);
+        if (u > width / 2 - 1.2) break;
+        for (let k = 1; k < floors; k++) {
+          const sill = k * FLOOR + 0.61;
+          if (balconies && c % 2 === 0) {
+            face(trim, 2.5, 0.14, 0.95, u, sill - 0.12, 0.45);
+            face(rail, 2.5, 0.07, 0.07, u, sill + 0.9, 0.9);
+            for (let p = -2; p <= 2; p++) face(rail, 0.05, 0.95, 0.05, u + p * 0.6, sill + 0.42, 0.9);
+          } else if (!MOBILE) {
+            face(trim, 2.35, 0.12, 0.3, u, sill - 0.05, 0.12);
+            face(trim, 2.35, 0.14, 0.2, u, sill + 2.08, 0.08);
+            for (const side of [-1.12, 1.12]) face(trim, 0.11, 2.05, 0.14, u + side, sill + 1.02, 0.05);
+          }
+          if (!MOBILE && rand() < 0.08) face(tank, 0.75, 0.5, 0.35, u + 0.5, sill - 0.45, 0.2);
+        }
+      }
+    }
+
+    // Cornice, then either a tiled hip roof or a flat roof with parapet and water tanks.
+    cube(trim, w + 0.7, 0.35, d + 0.7, 0, h + 0.1, 0);
+    if (floors <= 4 && rand() < 0.45) {
+      put(tiles, new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4).scale(w + 0.9, rand(2.4, 3.8), d + 0.9).translate(0, h + 1.8, 0));
+      cube(stone, 0.8, 2.2, 0.8, w * 0.22, h + 2, d * 0.1);
+    } else {
+      for (const s of [-1, 1]) {
+        cube(wall === roof ? roof : stone, w, 0.9, 0.25, 0, h + 0.7, s * (d / 2 - 0.12));
+        cube(stone, 0.25, 0.9, d, s * (w / 2 - 0.12), h + 0.7, 0);
+      }
+      cube(roof, w - 0.4, 0.1, d - 0.4, 0, h + 0.3, 0);
+      cube(wall, 3.2, 2.6, 3.2, -w * 0.2, h + 1.6, -d * 0.15);
+      cube(roof, 3.5, 0.2, 3.5, -w * 0.2, h + 3, -d * 0.15);
+      for (let i = 0; i < 2; i++) {
+        put(tank, new THREE.CylinderGeometry(0.9, 0.9, 1.5, 10).translate(w * 0.15 + i * 2.2, h + 1.6, d * 0.2));
+        cube(rail, 1.4, 0.6, 1.4, w * 0.15 + i * 2.2, h + 0.6, d * 0.2);
+      }
+    }
+    if (rand() < 0.25) cube(pick(neon), w * 0.55, 0.16, 0.1, 0, 3.4, d / 2 + 0.28);
+  }
+
+  /** A tall building that steps back as it rises, with corner fins and a crown. */
+  function tower(x, z, w, d, h, ry) {
+    at(x, z);
+    const wall = pick(materials);
+    const put = (m, geo) => push(m, geo.rotateY(ry).translate(x, 0, z));
+    let base = 0;
+    for (const [scale, share] of [[1, 0.55], [0.76, 0.3], [0.52, 0.15]]) {
+      const [tw, td, th] = [w * scale, d * scale, h * share];
+      put(wall, block(tw, th, td).translate(0, base + th / 2, 0));
+      put(trim, new THREE.BoxGeometry(tw + 0.9, 0.6, td + 0.9).translate(0, base + th, 0));
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(stone, new THREE.BoxGeometry(0.9, th, 0.9).translate((sx * tw) / 2, base + th / 2, (sz * td) / 2));
+      base += th;
+    }
+    put(rail, new THREE.CylinderGeometry(0.15, 0.5, h * 0.16, 6).translate(0, h + h * 0.08, 0));
+  }
+
   const taken = [];
-  for (let tries = 0; tries < 9000 && taken.length < 300; tries++) {
+  for (let tries = 0; tries < 9000 && taken.length < (MOBILE ? 150 : 260); tries++) {
     const x = rand(-640, -24);
     const z = rand(-760, 780);
     const w = rand(14, 30);
@@ -203,26 +316,21 @@ function buildCity(scene, track) {
     if (gap < r + HALF_WIDTH + 9 || gap > 130) continue;
     if (taken.some((b) => Math.hypot(b.x - x, b.z - z) < b.r + r)) continue;
     taken.push({ x, z, r });
-    const h = gap < 40 ? rand(9, 24) : rand(14, 60);
-    const mat = materials[Math.floor(rand(0, materials.length))];
     const ry = rand(-0.15, 0.15);
-    const put = (m, geo, y) => push(m, geo.rotateY(ry).translate(x, y, z));
-    put(mat, block(w, h, d), h / 2);
-    put(trim, new THREE.BoxGeometry(w + 0.8, 0.5, d + 0.8), h + 0.2);
-    put(trim, new THREE.BoxGeometry(w + 1.6, 0.3, d + 1.6), 3.6);
-    put(roof, new THREE.BoxGeometry(w * 0.4, 2, d * 0.4), h + 1.4);
-    if (h > 30) put(mat, block(w * 0.7, 12, d * 0.7), h + 6);
-    if (rand() < 0.3) put(neon[Math.floor(rand(0, neon.length))], new THREE.BoxGeometry(w * 0.75, 0.22, d + 1.7), 3.9);
+    if (gap < 60 || rand() < 0.5) house(x, z, w, d, Math.floor(rand(3, gap < 40 ? 7 : 9)), ry);
+    else tower(x, z, w, d, rand(32, 70), ry);
   }
   // Far towers give the skyline depth behind the streets.
-  for (let i = 0; i < 90; i++) {
-    const h = rand(50, 190);
-    push(materials[i % materials.length], block(rand(24, 46), h, rand(24, 46)).translate(rand(-1300, -650), h / 2, rand(-1100, 1100)));
-  }
-  for (const [mat, geos] of groups) {
-    const mesh = new THREE.Mesh(mergeGeometries(geos), mat);
-    mesh.castShadow = mesh.receiveShadow = true;
-    scene.add(mesh);
+  for (let i = 0; i < 80; i++) tower(rand(-1300, -650), rand(-1100, 1100), rand(24, 46), rand(24, 46), rand(50, 190), rand(-0.3, 0.3));
+  // Fine details are too small to throw shadows worth drawing twice.
+  const solid = new Set([...materials, roof, tiles]);
+  for (const block of groups.values()) {
+    for (const [mat, geos] of block) {
+      const mesh = new THREE.Mesh(mergeGeometries(geos), mat);
+      mesh.castShadow = solid.has(mat);
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+    }
   }
 }
 

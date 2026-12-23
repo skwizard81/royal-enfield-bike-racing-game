@@ -1,3 +1,4 @@
+import { armRacers, slide } from './combat.js';
 import { HALF_WIDTH } from './track.js';
 import { clamp, damp, rand } from './util.js';
 
@@ -61,6 +62,7 @@ export function createRacers(level = 'medium') {
       line: rand(-2, 2),
     });
   }
+  armRacers(racers);
   return racers;
 }
 
@@ -129,7 +131,8 @@ function collide(racers) {
 export function stepRace(racers, track, input, time, dt) {
   const player = racers.find((r) => r.isPlayer);
   for (const r of racers) {
-    if (r.isPlayer && !r.finish) drivePlayer(r, track, racers, input, dt);
+    if (r.down > 0) slide(r, dt);
+    else if (r.isPlayer && !r.finish) drivePlayer(r, track, racers, input, dt);
     else driveRival(r, track, racers, player, dt);
     r.s += r.v * dt;
     r.d += r.vd * dt;
@@ -145,7 +148,7 @@ export function stepRace(racers, track, input, time, dt) {
       r.v = damp(r.v, Math.min(r.v, 26), 3, dt);
     }
     const bend = track.at(r.s).curv;
-    r.roll = damp(r.roll, clamp(Math.atan((bend * r.v * r.v) / 40) + r.steer * 0.3, -0.85, 0.85), 7, dt);
+    if (r.down <= 0) r.roll = damp(r.roll, clamp(Math.atan((bend * r.v * r.v) / 40) + r.steer * 0.3, -0.85, 0.85), 7, dt);
     if (!r.finish && r.s >= LAPS * track.length) r.finish = time;
   }
   collide(racers);
