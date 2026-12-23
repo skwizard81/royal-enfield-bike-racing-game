@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Royal Enfield Bike Racing Game</title>
+<link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="top">
+    <div class="box"><small>POSITION</small><b id="pos">8</b><span id="of">/8</span></div>
+    <div class="box"><small>LAP</small><b id="lap">1</b><span id="laps">/3</span></div>
+    <div class="box"><small>TIME</small><b id="time">0:00.0</b></div>
+  </div>
+  <canvas id="map" width="220" height="220"></canvas>
+  <div id="dash">
+    <div><b id="speed">0</b><small>KM/H</small></div>
+    <div id="gear">N</div>
+    <div class="bar"><i id="rpm"></i></div>
+    <div class="bar nitro"><i id="nitro"></i></div>
+    <small>NITRO (SPACE)</small>
+  </div>
+</div>
+<div id="count"></div>
+<div id="warn" hidden></div>
+<div id="draft" hidden>SLIPSTREAM</div>
+<div id="menu" class="screen">
+  <h1>ROYAL ENFIELD <em>BIKE RACING GAME</em></h1>
+  <p class="fan">Unofficial fan game. Not affiliated with or endorsed by Royal Enfield.</p>
+  <p id="status">Loading…</p>
+  <div id="levels">
+    <button data-level="easy"><kbd>1</kbd> Easy</button>
+    <button data-level="medium"><kbd>2</kbd> Medium</button>
+    <button data-level="hard"><kbd>3</kbd> Hard</button>
+  </div>
+  <ul>
+    <li><kbd>↑</kbd>/<kbd>W</kbd> throttle</li><li><kbd>↓</kbd>/<kbd>S</kbd> brake</li>
+    <li><kbd>←</kbd><kbd>→</kbd>/<kbd>A</kbd><kbd>D</kbd> steer</li><li><kbd>Space</kbd> nitro</li>
+    <li><kbd>C</kbd> camera</li><li><kbd>Enter</kbd> start</li><li><kbd>P</kbd> pause</li><li><kbd>M</kbd> mute</li><li><kbd>R</kbd> restart</li>
+  </ul>
+</div>
+<div id="result" class="screen" hidden><h2 id="headline"></h2><ol id="table"></ol><p>Press <kbd>Enter</kbd> to race again, or <kbd>Q</kbd> to change difficulty</p></div>
+<div id="pause" class="screen" hidden><h2>Paused</h2><p>Press <kbd>P</kbd> to resume</p></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

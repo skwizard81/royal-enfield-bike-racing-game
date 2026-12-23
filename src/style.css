@@ -1,0 +1,35 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { overflow: hidden; background: #0d0b14; color: #fff; font-family: -apple-system, "Helvetica Neue", sans-serif; }
+#view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+[hidden] { display: none !important; }
+#top { position: fixed; top: 24px; left: 28px; display: flex; gap: 34px; text-shadow: 0 2px 12px #000a; }
+.box small { display: block; font-size: 11px; letter-spacing: 3px; opacity: .75; }
+.box b { font: italic 800 44px/1 "Avenir Next Condensed", sans-serif; font-variant-numeric: tabular-nums; }
+.box span { font-size: 18px; opacity: .7; }
+#map { position: fixed; top: 20px; right: 24px; width: 180px; height: 180px; filter: drop-shadow(0 2px 8px #000a); }
+#dash { position: fixed; right: 32px; bottom: 28px; width: 240px; text-align: right; text-shadow: 0 2px 12px #000c; }
+#dash b { font: italic 800 88px/1 "Avenir Next Condensed", sans-serif; font-variant-numeric: tabular-nums; }
+#dash small { font-size: 11px; letter-spacing: 3px; opacity: .75; margin-left: 6px; }
+#gear { font: italic 700 24px "Avenir Next Condensed", sans-serif; color: #ffb36b; }
+.bar { height: 7px; background: #0006; margin: 6px 0; transform: skewX(-20deg); }
+.bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd27a, #ff4d6d); }
+.bar.nitro i { background: linear-gradient(90deg, #4de2ff, #8a6bff); }
+#count { position: fixed; inset: 0; display: grid; place-items: center; font: italic 800 180px "Avenir Next Condensed", sans-serif; text-shadow: 0 6px 40px #000a; pointer-events: none; }
+.screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 18px; padding-bottom: 7vh; text-shadow: 0 2px 14px #000c; background: linear-gradient(transparent 40%, #0d0b14cc); }
+#result, #pause { justify-content: center; background: #0d0b14aa; }
+h1 { font: italic 800 clamp(34px, 6vw, 76px)/1.05 "Avenir Next Condensed", sans-serif; letter-spacing: 2px; text-align: center; }
+h1 em { color: #ff7a59; display: block; }
+.fan { font-size: 14px; opacity: 0.75; text-align: center; }
+h2 { font: italic 800 56px "Avenir Next Condensed", sans-serif; }
+#status { font-size: 20px; }
+ul { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: center; list-style: none; font-size: 13px; opacity: .85; }
+kbd { border: 1px solid #fff7; border-radius: 4px; padding: 1px 6px; margin: 0 2px; font-family: inherit; }
+ol { list-style-position: inside; font-size: 20px; line-height: 1.8; min-width: 320px; }
+ol li.me { color: #ffb36b; font-weight: 700; }
+ol li span { float: right; font-variant-numeric: tabular-nums; margin-left: 24px; }
+#levels { display: flex; gap: 10px; }
+#levels button { font: 600 15px -apple-system, sans-serif; color: #fff; background: #0008; border: 1px solid #fff5; border-radius: 8px; padding: 7px 16px; cursor: pointer; }
+#levels button.on { background: #ff7a59; border-color: #ff7a59; }
+#warn, #draft { position: fixed; left: 0; right: 0; text-align: center; pointer-events: none; font: italic 800 34px "Avenir Next Condensed", sans-serif; letter-spacing: 4px; text-shadow: 0 2px 14px #000c; }
+#warn { top: 19%; color: #ff4d4d; }
+#draft { bottom: 9%; font-size: 20px; color: #4de2ff; }
