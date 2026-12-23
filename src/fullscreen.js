@@ -23,9 +23,7 @@ export function offerFullScreen() {
   box.hidden = false;
   go.onclick = () => {
     box.hidden = true;
-    Promise.resolve(request.call(root))
-      .then(() => screen.orientation.lock?.('landscape'))
-      .catch(() => {});
+    Promise.resolve(request.call(root)).catch(() => {});
   };
   document.getElementById('fs-skip').onclick = () => (box.hidden = true);
 }

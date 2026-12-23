@@ -230,19 +230,15 @@ for (const button of document.querySelectorAll('[data-press]')) {
   });
 }
 
-/** Uses the tap to unlock the tilt sensor and, where the phone allows it, go full screen. */
+/** Uses the tap to unlock the tilt sensor and, where the phone allows it, go full screen. Either way up. */
 function startTouchRace() {
   touch.enableTilt();
-  document.documentElement
-    .requestFullscreen?.()
-    .then(() => screen.orientation.lock?.('landscape'))
-    .catch(() => {});
+  document.documentElement.requestFullscreen?.().catch(() => {});
 }
 
-// Turning the phone upright or switching apps pauses the race.
+// Switching apps pauses the race.
 const pauseIfRacing = () => (state === 'race' || state === 'countdown') && press('KeyP');
 if (MOBILE) {
-  matchMedia('(orientation: portrait)').addEventListener('change', (e) => e.matches && pauseIfRacing());
   document.addEventListener('visibilitychange', () => document.hidden && pauseIfRacing());
 }
 
@@ -346,6 +342,8 @@ function moveCamera(dt) {
   }
   // The rider would block the helmet view.
   bikes[7].rider.visible = !(cameraMode === 2 && state !== 'menu');
+  // An upright screen is narrow, so zoom out to keep the riders alongside in view.
+  camera.zoom = camera.aspect < 1 ? 0.72 : 1;
   camera.updateProjectionMatrix();
   grade.uniforms.blur.value = state === 'race' ? Math.max(0, speed - 0.45) * 0.07 + (me.boosting ? 0.035 : 0) : 0;
   sun.target.position.copy(f.pos);

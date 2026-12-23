@@ -41,7 +41,7 @@ Riders shoot at whoever is ahead of them and kick whoever is alongside, includin
 
 ## On a phone
 
-Hold the phone sideways. Hold the screen to speed up, lift to slow down and brake, tilt to steer, and use the NITRO button for a burst, FIRE to shoot and KICK to kick. The game offers full screen; on iPhone, use Share, then Add to Home Screen. If the tilt sensor is off or refused, drag your finger left and right to steer. Phones get lighter graphics.
+Hold the phone upright or sideways. Hold the screen to speed up, lift to slow down and brake, tilt to steer, and use the NITRO button for a burst, FIRE to shoot and KICK to kick. The game offers full screen; on iPhone, use Share, then Add to Home Screen. If the tilt sensor is off or refused, drag your finger left and right to steer. Phones get lighter graphics.
 
 ## Bikes
 
