@@ -18,7 +18,14 @@ function input(me, k, mem, dt) {
     const want = Math.max(-3.5, Math.min(3.5, track.at(me.s + 40).curv * 260));
     const push = track.at(me.s).curv * me.v * me.v * 0.13;
     const feed = push / Math.max(1, Math.min(me.v * 0.35, 13));
-    mem.steer = Math.max(-1, Math.min(1, Math.round((want - me.d) * 0.4 + feed)));
+    let line = want;
+    for (const o of track.obstacles) {
+      const gap = track.ahead(o, me.s);
+      if (k.look > 20 && (o.type === 'log' || o.type === 'rock') && gap > 0 && gap < 60 && Math.abs(o.d - line) < o.w / 2 + 0.8) {
+        line = o.d > 0 ? o.d - o.w / 2 - 1.2 : o.d + o.w / 2 + 1.2;
+      }
+    }
+    mem.steer = Math.max(-1, Math.min(1, Math.round((line - me.d) * 0.4 + feed)));
     let brake = false;
     if (k.brake) {
       for (let a = 0; a <= k.look; a += 10) {
@@ -59,7 +66,7 @@ for (const [name, k] of Object.entries(DRIVERS)) {
   const lead = Math.max(...racers.filter((r) => r !== me).map((r) => r.s));
   console.log(
     `${name.padEnd(9)} finished P${order.indexOf(me) + 1} in ${t.toFixed(1)}s | place per lap ${lapPlace} | ` +
-      `first led at ${led ? led.toFixed(0) + 's' : 'never'} | barrier hits ${me.hits} | gap to best rival ${Math.round(me.s - lead)} m`,
+      `first led at ${led ? led.toFixed(0) + 's' : 'never'} | crashes ${me.hits} | gap to best rival ${Math.round(me.s - lead)} m`,
   );
 }
 }

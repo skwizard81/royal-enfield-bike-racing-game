@@ -7,35 +7,35 @@ import { canvasTexture, loft } from './util.js';
 // Royal Enfield lookalikes shaped in code, for personal play. Not exact replicas.
 export const MODELS = {
   scram: {
-    name: 'Scram 411', pose: 'upright', tank: 'round', engine: 'single', seat: 'bench', lamp: 'cowl',
+    name: 'Scram 411', paint: 0xe60f08, stripe: 0x0e0e10, pose: 'upright', tank: 'round', engine: 'single', seat: 'bench', lamp: 'cowl',
     front: 0.335, rear: 0.32, wheels: 'spoke', guard: 'sport', exhaust: 'upswept', gaiters: true,
   },
   himalayan: {
-    name: 'Himalayan', pose: 'upright', tank: 'round', engine: 'single', seat: 'bench', lamp: 'screen',
+    name: 'Himalayan', paint: 0x8b9089, stripe: 0x17181a, racks: true, pose: 'upright', tank: 'round', engine: 'single', seat: 'bench', lamp: 'screen',
     front: 0.355, rear: 0.32, wheels: 'spoke', guard: 'beak', exhaust: 'upswept', gaiters: true, crashBars: true,
   },
   classic: {
-    name: 'Classic 350', pose: 'upright', tank: 'teardrop', engine: 'single', seat: 'solo', lamp: 'nacelle',
+    name: 'Classic 350', paint: 0x7d0e14, stripe: 0xd9b45a, toolbox: true, pose: 'upright', tank: 'teardrop', engine: 'single', seat: 'solo', lamp: 'nacelle',
     front: 0.33, rear: 0.325, wheels: 'spoke', guard: 'deep', exhaust: 'low', chrome: true,
   },
   bullet: {
-    name: 'Bullet 350', pose: 'upright', tank: 'teardrop', engine: 'single', seat: 'bench', lamp: 'nacelle',
+    name: 'Bullet 350', paint: 0x0a0a0c, stripe: 0xd9b45a, toolbox: true, chrome: true, pose: 'upright', tank: 'teardrop', engine: 'single', seat: 'bench', lamp: 'nacelle',
     front: 0.33, rear: 0.325, wheels: 'spoke', guard: 'deep', exhaust: 'low', pinstripe: true,
   },
   continental: {
-    name: 'Continental GT 650', pose: 'sport', tank: 'long', engine: 'twin', seat: 'cafe', lamp: 'round',
+    name: 'Continental GT 650', paint: 0x0f3a2a, stripe: 0xc9a85c, pose: 'sport', tank: 'long', engine: 'twin', seat: 'cafe', lamp: 'round',
     front: 0.32, rear: 0.32, wheels: 'spoke', guard: 'sport', exhaust: 'low', chrome: true,
   },
   interceptor: {
-    name: 'Interceptor 650', pose: 'upright', tank: 'teardrop', engine: 'twin', seat: 'bench', lamp: 'round',
+    name: 'Interceptor 650', paint: 0xd8520e, stripe: 0xf2efe6, brownSeat: true, pose: 'upright', tank: 'teardrop', engine: 'twin', seat: 'bench', lamp: 'round',
     front: 0.32, rear: 0.32, wheels: 'spoke', guard: 'sport', exhaust: 'low', chrome: true,
   },
   hunter: {
-    name: 'Hunter 350', pose: 'upright', tank: 'round', engine: 'single', seat: 'bench', lamp: 'round',
+    name: 'Hunter 350', paint: 0x9aa0a6, stripe: 0xc81a1a, stubby: true, pose: 'upright', tank: 'round', engine: 'single', seat: 'bench', lamp: 'round',
     front: 0.31, rear: 0.31, wheels: 'alloy', guard: 'sport', exhaust: 'upswept',
   },
   meteor: {
-    name: 'Meteor 350', pose: 'cruiser', tank: 'teardrop', engine: 'single', seat: 'cruiser', lamp: 'round',
+    name: 'Meteor 350', paint: 0xe0a012, stripe: 0x141416, backrest: true, pose: 'cruiser', tank: 'teardrop', engine: 'single', seat: 'cruiser', lamp: 'round',
     front: 0.33, rear: 0.315, wheels: 'alloy', guard: 'deep', exhaust: 'low',
   },
 };
@@ -75,9 +75,10 @@ function exhaust(body, spec) {
     body.add(spec.chrome ? shared.chrome : shared.alloy,
       tube([[s * 0.07, 0.68, 0.23], [s * 0.13, 0.55, 0.33], [s * 0.15, 0.33, 0.27], [s * 0.16, 0.28, 0.05], [s * 0.18, 0.3, -0.24]], 0.022, 48));
     const a = [s * 0.18, 0.3, -0.22];
-    const b = up ? [s * 0.2, 0.52, -0.8] : [s * 0.2, 0.35, -0.96];
-    body.add(metal, rod(a, b, 0.04, 0.055));
-    body.add(shared.chrome, ring(b, 0.043, 0.009, [up ? 0.36 : 0.07, 0, 0]));
+    // The Hunter's silencer is short and stubby.
+    const b = spec.stubby ? [s * 0.2, 0.36, -0.62] : up ? [s * 0.2, 0.52, -0.8] : [s * 0.2, 0.35, -0.96];
+    body.add(metal, rod(a, b, spec.stubby ? 0.055 : 0.04, spec.stubby ? 0.07 : 0.055));
+    body.add(shared.chrome, ring(b, spec.stubby ? 0.056 : 0.043, 0.009, [up ? 0.36 : 0.07, 0, 0]));
     body.add(shared.black, ball(b, [0.042, 0.042, 0.012]));
     if (!spec.chrome) body.add(shared.alloy, rod([s * 0.19, 0.36, -0.42], [s * 0.197, 0.45, -0.66], 0.062, 0.064));
   }
@@ -96,9 +97,10 @@ function seat(body, spec, paint) {
     cafe: [[[0, 0.83, -0.13], [0, 0.815, -0.33], [0, 0.84, -0.48]], [[0.07, 0.035], [0.12, 0.045], [0.11, 0.045]]],
     cruiser: [[[0, 0.84, -0.09], [0, 0.79, -0.29], [0, 0.88, -0.46], [0, 0.86, -0.64]], [[0.07, 0.04], [0.16, 0.055], [0.09, 0.05], [0.09, 0.035]]],
   }[spec.seat];
-  body.add(shared.leather, loft(pads[0], pads[1], 30, 20));
+  const hide = spec.brownSeat ? std({ color: 0x4a2716, roughness: 0.6, clearcoat: 0.2 }) : shared.leather;
+  body.add(hide, loft(pads[0], pads[1], 30, 20));
   // Stitched ridges across the seat.
-  for (let z = -0.45; z <= -0.14; z += 0.052) body.add(shared.leather, at(new THREE.CapsuleGeometry(0.006, 0.17, 3, 8), [0, spec.seat === 'cruiser' ? 0.835 : 0.868, z], [0, 0, Math.PI / 2]));
+  for (let z = -0.45; z <= -0.14; z += 0.052) body.add(hide, at(new THREE.CapsuleGeometry(0.006, 0.17, 3, 8), [0, spec.seat === 'cruiser' ? 0.835 : 0.868, z], [0, 0, Math.PI / 2]));
   if (spec.seat === 'solo') {
     body.add(shared.leather, loft([[0, 0.86, -0.52], [0, 0.875, -0.64], [0, 0.86, -0.74]], [[0.06, 0.03], [0.1, 0.035], [0.06, 0.025]]));
     for (const s of [-1, 1]) body.add(shared.chrome, ring([s * 0.09, 0.76, -0.4], 0.028, 0.006), ring([s * 0.09, 0.73, -0.4], 0.028, 0.006));
@@ -130,10 +132,11 @@ function decals(group, mesh, texture, y, z, width, height) {
 }
 
 /** Builds a bike facing +Z with `Fork`, `Wheel_Front` and `Wheel_Rear` parts that can move. */
-export function createEnfield(key, { paint: color, trim }) {
+export function createEnfield(key) {
   // The player's bike is modeled from photos in its own file.
   if (key === 'scram') return createScram();
   const spec = MODELS[key];
+  const { paint: color, stripe: trim } = spec;
   const paint = std({ color, metalness: 0.4, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.04 });
   const paint2 = std({ color: trim, metalness: 0.4, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 });
   const body = assembly();
@@ -171,6 +174,26 @@ export function createEnfield(key, { paint: color, trim }) {
     }
   }
 
+  if (spec.racks) {
+    // The Himalayan's frames beside the tank, and its luggage rack.
+    for (const s of [-1, 1]) {
+      body.add(shared.black, tube([[s * 0.17, 0.99, 0.36], [s * 0.23, 1.0, 0.45], [s * 0.24, 0.82, 0.47], [s * 0.21, 0.74, 0.34], [s * 0.19, 0.84, 0.28], [s * 0.17, 0.99, 0.36]], 0.015));
+      body.add(shared.black, rod([s * 0.1, 0.9, -0.64], [s * 0.1, 0.93, -0.95], 0.012));
+    }
+    for (const z of [-0.72, -0.83, -0.94]) body.add(shared.black, rod([-0.1, 0.92, z], [0.1, 0.92, z], 0.01));
+  }
+  if (spec.toolbox) {
+    // Oval toolboxes of the classic models.
+    for (const s of [-1, 1]) {
+      body.add(paint, ball([s * 0.135, 0.62, -0.3], [0.035, 0.1, 0.16]));
+      body.add(shared.chrome, ball([s * 0.17, 0.62, -0.3], [0.006, 0.022, 0.022]));
+    }
+  }
+  if (spec.backrest) {
+    body.add(shared.chrome, tube([[0.1, 0.84, -0.68], [0.09, 1.08, -0.76], [0, 1.12, -0.77], [-0.09, 1.08, -0.76], [-0.1, 0.84, -0.68]], 0.014));
+    body.add(shared.leather, ball([0, 1.05, -0.74], [0.09, 0.055, 0.03]));
+  }
+
   // Side panels, mudguards, lamps at the back.
   for (const s of [-1, 1]) body.add(paint, box(0.035, 0.15, 0.24, 0.016, [s * 0.125, 0.69, -0.24], [-0.12, 0, 0]));
   const deep = spec.guard === 'deep';
@@ -190,6 +213,9 @@ export function createEnfield(key, { paint: color, trim }) {
   // Tank with its own mesh so artwork can be projected onto it.
   const tankShape = TANKS[spec.tank];
   const tank = new THREE.Mesh(loft(tankShape.path, tankShape.radii, 40, 36), paint);
+  if (key === 'interceptor' || key === 'hunter' || key === 'classic') {
+    for (const s of [-1, 1]) body.add(paint2, loft(tankShape.path.slice(1, 4).map(([x, y, z], i) => [s * tankShape.radii[i + 1][0] * 0.95, y - 0.045, z]), [[0.004, 0.008], [0.008, 0.024], [0.004, 0.008]], 24, 10));
+  }
   body.add(shared.chrome, at(new THREE.CylinderGeometry(0.038, 0.042, 0.022, 20), [0, spec.tank === 'long' ? 1.052 : 1.082, 0.2]));
   body.add(paint2, loft(tankShape.path.map(([x, y, z], i) => [x, y + tankShape.radii[i][1] - 0.008, z]), tankShape.radii.map(([rx]) => [rx * 0.16, 0.012]), 40, 12));
   for (const s of [-1, 1]) body.add(shared.rubber, ball([s * (spec.tank === 'long' ? 0.11 : 0.135), 0.89, 0.06], [0.026, 0.05, 0.085]));

@@ -1,11 +1,14 @@
 import { clamp, damp } from './util.js';
 
 export const DOWN_TIME = 2.6;
+export const THROW_TIME = 0.75; // How long the throwing arm is out.
+export const RELEASE = 0.25; // When the ball leaves the hand.
+const BALL_SPEED = 38; // Meters per second, on top of the speed of the race.
 const SAFE_TIME = 2.5;
 const RANGE = 45;
 const AIM = 1.5; // How far off the shooter's line (meters) a target can be and still be hit.
 
-// How often rivals shoot and how good they are, by difficulty.
+// How often rivals throw and how good they are, by difficulty.
 const RIVALS = {
   easy: { wait: 3.4, hit: 0.3, damage: 14 },
   medium: { wait: 2.6, hit: 0.4, damage: 18 },
@@ -13,7 +16,8 @@ const RIVALS = {
 };
 
 export function armRacers(racers) {
-  racers.forEach((r, i) => Object.assign(r, { health: 100, down: 0, safe: 0, gunWait: 3 + i * 0.4, kickWait: 2, kicking: 0, kickSide: 1, firing: 0, aiming: 0, aimAt: null }));
+  // Rivals hold off for a few seconds after the start. The player can throw at once.
+  racers.forEach((r, i) => Object.assign(r, { health: 100, down: 0, safe: 0, gunWait: r.isPlayer ? 0 : 3 + i * 0.4, kickWait: 2, kicking: 0, kickSide: 1, aiming: 0, aimAt: null, ball: null }));
 }
 
 const canFight = (r) => r.down <= 0 && !r.finish;
@@ -46,12 +50,30 @@ function alongside(r, racers) {
   return racers.find((o) => o !== r && canBeHit(o) && Math.abs(o.s - r.s) < 2.4 && Math.abs(o.d - r.d) < 2.2);
 }
 
-function shoot(r, target, hits, damage, events) {
-  r.firing = 0.12;
-  r.aiming = 0.8;
+/** Starts a throw. The water ball hits, or misses, when it arrives. */
+function lob(r, target, hits, damage) {
+  r.aiming = THROW_TIME;
   r.aimAt = target;
-  events.push({ type: 'shot', from: r, to: target, hit: !!target && hits });
-  if (target && hits) hurt(target, damage, events);
+  r.ball = { target, hits: !!target && hits, damage, wait: RELEASE, flight: 0 };
+}
+
+/** Lets go of the ball at the right moment, then lands it. */
+function fly(r, events, dt) {
+  const ball = r.ball;
+  if (ball.wait > 0) {
+    ball.wait -= dt;
+    if (ball.wait > 0) return;
+    // A rider knocked off before letting go drops the ball.
+    if (r.down > 0) return (r.ball = null);
+    const gap = ball.target ? Math.abs(ball.target.s - r.s) : 30;
+    ball.flight = Math.min(0.9, Math.max(0.3, gap / BALL_SPEED));
+    events.push({ type: 'throw', from: r, to: ball.target, hit: ball.hits, time: ball.flight });
+  } else {
+    ball.flight -= dt;
+    if (ball.flight > 0) return;
+    if (ball.hits && canBeHit(ball.target)) hurt(ball.target, ball.damage, events);
+    r.ball = null;
+  }
 }
 
 function kick(r, target, side, damage, events) {
@@ -64,7 +86,7 @@ function kick(r, target, side, damage, events) {
   hurt(target, damage, events);
 }
 
-/** Advances every rider's gun, boot and health, and returns what happened for sound and effects. */
+/** Advances every rider's throws, kicks and health, and returns what happened for sound and effects. */
 export function stepCombat(racers, input, level, dt) {
   const events = [];
   const rival = RIVALS[level];
@@ -72,9 +94,9 @@ export function stepCombat(racers, input, level, dt) {
     r.gunWait -= dt;
     r.kickWait -= dt;
     r.kicking = Math.max(0, r.kicking - dt);
-    r.firing = Math.max(0, r.firing - dt);
     r.aiming = Math.max(0, r.aiming - dt);
     r.safe = Math.max(0, r.safe - dt);
+    if (r.ball) fly(r, events, dt);
     if (r.down > 0) {
       r.down -= dt;
       if (r.down <= 0) Object.assign(r, { down: 0, health: 100, safe: SAFE_TIME });
@@ -87,8 +109,8 @@ export function stepCombat(racers, input, level, dt) {
     const side = near ? Math.sign(near.d - r.d) || 1 : r.d > 0 ? -1 : 1;
     if (r.isPlayer) {
       if (input.fire && r.gunWait <= 0) {
-        r.gunWait = 0.45;
-        shoot(r, aim(r, racers), true, 34, events);
+        r.gunWait = 0.8;
+        lob(r, aim(r, racers), true, 34);
       }
       if (input.kick && r.kickWait <= 0) {
         r.kickWait = 0.8;
@@ -104,7 +126,7 @@ export function stepCombat(racers, input, level, dt) {
       const target = aim(r, racers);
       if (target) {
         r.gunWait = rival.wait * (0.7 + Math.random() * 0.8);
-        shoot(r, target, Math.random() < rival.hit, target.isPlayer ? rival.damage : 26, events);
+        lob(r, target, Math.random() < rival.hit, target.isPlayer ? rival.damage : 26);
       }
     }
   }

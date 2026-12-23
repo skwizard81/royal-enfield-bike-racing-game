@@ -27,6 +27,9 @@ kbd { border: 1px solid #fff7; border-radius: 4px; padding: 1px 6px; margin: 0 2
 ol { list-style-position: inside; font-size: 20px; line-height: 1.8; min-width: 320px; }
 ol li.me { color: #ffb36b; font-weight: 700; }
 ol li span { float: right; font-variant-numeric: tabular-nums; margin-left: 24px; }
+#picker { display: flex; align-items: center; gap: 12px; }
+#picker button { font-size: 16px; color: #fff; background: #0008; border: 1px solid #fff5; border-radius: 999px; width: 38px; height: 34px; cursor: pointer; }
+#bike-name { min-width: 200px; text-align: center; font: italic 800 22px "Avenir Next Condensed", sans-serif; letter-spacing: 1px; }
 #levels { display: flex; gap: 10px; }
 #levels button { font: 600 15px -apple-system, sans-serif; color: #fff; background: #0008; border: 1px solid #fff5; border-radius: 8px; padding: 7px 16px; cursor: pointer; }
 #levels button.on { background: #ff7a59; border-color: #ff7a59; }
@@ -117,6 +120,10 @@ ol li span { float: right; font-variant-numeric: tabular-nums; margin-left: 24px
   .touch #menu h1, .touch #menu .fan { flex-basis: 100%; }
   .touch #menu #status { flex-basis: 100%; font-size: 11px; margin-top: 0; }
   /* Pushes the buttons to the bottom. dvh leaves out the browser's own toolbars. */
-  .touch #menu .fan::after { content: ''; display: block; height: calc(100dvh - 176px); }
+  .touch #menu .fan::after { content: ''; display: block; height: calc(100dvh - 222px); }
   .touch #menu #go { padding: 8px 36px; font-size: 17px; }
+}
+@media (orientation: landscape) {
+  .touch #menu #picker { flex-basis: 100%; justify-content: center; }
+  .touch #bike-name { font-size: 18px; }
 }

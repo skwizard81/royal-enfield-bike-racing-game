@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -20,17 +19,22 @@ import { createTouch } from './touch.js';
 import { offerFullScreen } from './fullscreen.js';
 
 const $ = (id) => document.getElementById(id);
-// The last entry is the player.
-const LOOKS = [
-  { model: 'himalayan', paint: 0xd8d4c8, trim: 0x2f5d50, suit: 0x0e1a12, accent: 0x35d07f },
-  { model: 'classic', paint: 0x0f3b34, trim: 0xc9a85c, suit: 0x1a1a1a, accent: 0xc9a85c },
-  { model: 'continental', paint: 0x0d47a1, trim: 0xf2f2f2, suit: 0x101a3a, accent: 0x2f8bff },
-  { model: 'interceptor', paint: 0xe06a10, trim: 0x151515, suit: 0x222222, accent: 0xff6a10 },
-  { model: 'hunter', paint: 0x6b2fbf, trim: 0xe8e8f0, suit: 0x1b1130, accent: 0xb48cff },
-  { model: 'meteor', paint: 0x8d0f18, trim: 0x101012, suit: 0x141418, accent: 0x00d8e6 },
-  { model: 'bullet', paint: 0x0b0b0d, trim: 0xc9a85c, suit: 0x26201c, accent: 0xe9e9ee },
-  { model: 'scram', paint: 0xe60f08, trim: 0x0e0e10, suit: 0x17171d, accent: 0xe01b2c, name: 'SOMESH' },
+// Riding gear of the seven rivals and of the player, who is always the last racer.
+const SUITS = [
+  { suit: 0x0e1a12, accent: 0x35d07f },
+  { suit: 0x1a1a1a, accent: 0xc9a85c },
+  { suit: 0x101a3a, accent: 0x2f8bff },
+  { suit: 0x222222, accent: 0xff6a10 },
+  { suit: 0x1b1130, accent: 0xb48cff },
+  { suit: 0x141418, accent: 0x00d8e6 },
+  { suit: 0x26201c, accent: 0xe9e9ee },
+  { suit: 0x17171d, accent: 0xe01b2c, name: 'SOMESH' },
 ];
+const BIKES = Object.keys(MODELS);
+let choice = BIKES.includes(localStorage.getItem('bike')) ? localStorage.getItem('bike') : 'scram';
+/** Which model each racer rides: the player's pick last, the other seven for the rivals. */
+let lineup = [];
+const built = new Map();
 
 document.body.classList.toggle('touch', MOBILE);
 const touch = MOBILE ? createTouch() : null;
@@ -47,7 +51,7 @@ renderer.info.autoReset = false;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.2, 6000);
-scene.fog = new THREE.FogExp2(0x8f7488, 0.0012);
+scene.fog = new THREE.FogExp2(0xa98575, 0.0013);
 
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: MOBILE ? 0 : 4 }));
 composer.setPixelRatio(quality);
@@ -122,15 +126,8 @@ let hurtFlash = 0;
 async function load() {
   const manager = new THREE.LoadingManager();
   manager.onProgress = (_, done, total) => ($('status').textContent = `Loading ${Math.round((done / total) * 100)}%`);
-  const gltf = new GLTFLoader(manager);
   const textures = new THREE.TextureLoader(manager);
-  const model = (name) => gltf.loadAsync(`${import.meta.env.BASE_URL}assets/models/${name}/${name}.gltf`);
-  const [sky, lamp, rocks] = await Promise.all([
-    new HDRLoader(manager).loadAsync(`${import.meta.env.BASE_URL}assets/sky.hdr`),
-    // Phones build simple ones in code, which also saves the download.
-    MOBILE ? null : model('street_lamp_01'),
-    MOBILE ? null : model('coast_rocks_01'),
-  ]);
+  const sky = await new HDRLoader(manager).loadAsync(`${import.meta.env.BASE_URL}assets/sky.hdr`);
   sunDir = sunDirection(sky);
   // The raw sun is thousands of times brighter than the sky and would bloom over the whole screen.
   // The directional light stands in for it.
@@ -155,19 +152,35 @@ async function load() {
   scene.add(sun, sun.target);
 
   track = createTrack();
-  world = buildWorld(scene, track, textures, { lamp: lamp?.scene, rocks: rocks?.scene });
+  world = buildWorld(scene, track, textures);
   manager.onProgress = () => {};
-  bikes = LOOKS.map((look) => {
-    const bike = createBike(look.model, look);
-    scene.add(bike.root);
-    return bike;
-  });
+  mountRiders();
   effects = createEffects(scene);
   reset('menu');
   await renderer.compileAsync(scene, camera);
-  $('status').innerHTML = MOBILE ? 'Hold the screen to speed up, lift to slow down, tilt to steer, FIRE and KICK to fight' : 'Press <kbd>Enter</kbd> to race';
+  $('status').innerHTML = MOBILE ? 'Hold the screen to speed up, lift to slow down, tilt to steer, THROW and KICK to fight' : 'Press <kbd>Enter</kbd> to race';
   $('go').hidden = !MOBILE;
   if (MOBILE) offerFullScreen();
+}
+
+/** Puts every racer on a bike. Each bike is built once and kept for the next time it is picked. */
+function mountRiders() {
+  lineup = [...BIKES.filter((key) => key !== choice), choice];
+  for (const bike of bikes ?? []) scene.remove(bike.root);
+  bikes = lineup.map((key, i) => {
+    const slot = `${i}:${key}`;
+    if (!built.has(slot)) built.set(slot, createBike(key, SUITS[i]));
+    scene.add(built.get(slot).root);
+    return built.get(slot);
+  });
+  $('bike-name').textContent = MODELS[choice].name;
+}
+
+function pickBike(step) {
+  choice = BIKES[(BIKES.indexOf(choice) + step + BIKES.length) % BIKES.length];
+  localStorage.setItem('bike', choice);
+  mountRiders();
+  reset('menu');
 }
 
 function setLevel(name) {
@@ -204,6 +217,8 @@ addEventListener('keydown', (e) => {
 function press(code) {
   if (state === 'loading') return;
   audio.start();
+  if (state === 'menu' && (code === 'ArrowLeft' || code === 'KeyA')) pickBike(-1);
+  if (state === 'menu' && (code === 'ArrowRight' || code === 'KeyD')) pickBike(1);
   if (code === 'Enter' && (state === 'menu' || state === 'finished')) reset('countdown');
   const picked = { Digit1: 'easy', Digit2: 'medium', Digit3: 'hard' }[code];
   if (picked && state === 'menu') {
@@ -261,23 +276,36 @@ const readKeys = () => ({
   kick: !!keys.KeyG,
 });
 
-const chest = (r) => bikes[racers.indexOf(r)].root.position.clone().setY(1.15);
+const chest = (r) => {
+  const p = bikes[racers.indexOf(r)].root.position.clone();
+  p.y += 1.15;
+  return p;
+};
 
 /** Turns what happened in the fight into sound, flashes and messages. */
 function fight(events) {
   const me = racers[7];
   for (const e of events) {
-    if (e.type === 'shot') {
-      const shooter = bikes[racers.indexOf(e.from)];
-      shooter.act(e.from, 0);
-      shooter.point(e.to ? chest(e.to) : null);
-      const from = shooter.muzzle();
-      const ahead = track.at(e.from.s + 45, e.from.d).pos.clone().setY(1);
-      const to = e.to ? chest(e.to) : ahead;
-      // A miss passes just wide of the target.
-      if (e.to && !e.hit) to.x += 1.4;
-      effects.shot(from, to, e.hit);
-      if (e.from === me || e.to === me) audio.beep(e.from === me ? 180 : 130, 0.07);
+    if (e.type === 'throw') {
+      const thrower = bikes[racers.indexOf(e.from)];
+      thrower.act({ ...e.from, stand: e.from.lift }, 0);
+      thrower.point(e.to ? chest(e.to) : null);
+      // Positions ahead are kept in track terms, so the ball stays with the moving race.
+      const { from: who, to: target, hit, time } = e;
+      const lane = who.d;
+      const reach = who.s + 30;
+      effects.lob(thrower.hand(), () => {
+        if (target) {
+          const at = chest(target);
+          // A miss passes just wide of the target.
+          if (!hit) at.x += 1.6;
+          return at;
+        }
+        const at = track.at(reach, lane).pos.clone();
+        at.y += 0.3;
+        return at;
+      }, time);
+      if (who === me || target === me) audio.beep(who === me ? 320 : 240, 0.07);
     } else if (e.type === 'kick' && e.hit) {
       effects.spark(chest(e.from));
       if (e.from === me) audio.beep(95, 0.15);
@@ -296,10 +324,30 @@ function placeBikes(dt) {
   racers.forEach((r, i) => {
     const f = track.at(r.s, r.d);
     const bike = bikes[i];
-    bike.root.position.copy(f.pos);
-    bike.root.rotation.y = Math.atan2(f.tan.x, f.tan.z) - Math.atan2(r.vd, Math.max(r.v, 18));
+    const ground = f.pos.y;
+    const alt = Math.max(r.alt, ground);
+    bike.root.position.copy(f.pos).setY(alt);
+    // Nose follows the slope on the ground and the flight path in the air.
+    const slope = (track.height(r.s + 0.8) - track.height(r.s - 0.8)) / 1.6;
+    const flying = r.air > 0.08;
+    r.pitch = damp(r.pitch ?? 0, flying ? Math.atan2(r.vy, Math.max(r.v, 14)) * 0.9 : Math.atan(slope), flying ? 6 : 14, dt);
+    bike.root.rotation.set(-r.pitch, Math.atan2(f.tan.x, f.tan.z) - Math.atan2(r.vd, Math.max(r.v, 18)), 0, 'YXZ');
+    // The rider stands up for jumps, climbs and rough ground, and crouches to soak up a landing.
+    r.soak = Math.max(0, (r.soak ?? 0) - dt * 2.5);
+    if (r.thud) r.soak = 1;
+    const rough = r.v > 8 ? 0.22 + 0.16 * Math.abs(Math.sin(r.s * 0.9) * Math.sin(r.s * 0.23)) : 0;
+    const want = flying ? 1 : Math.abs(slope) > 0.035 ? 0.75 : rough;
+    r.stand = damp(r.stand ?? 0, want, 7, dt);
+    r.lift = r.stand - r.soak * 0.45;
+    r.tuck = damp(r.tuck ?? 0, flying || slope < -0.02 ? -0.8 : 1, 5, dt);
+    // Wheels kick up dirt behind the bikes near the player.
+    if (!flying && r.v > 9 && Math.abs(r.s - racers[7].s) < 70 && Math.random() < dt * (MOBILE ? 12 : 30)) {
+      effects.dust(bike.root.position.clone().addScaledVector(f.tan, -1.1).setY(alt + 0.2), 0.5 + r.v / 70);
+    }
     bike.update(dt, r.v, r.roll, -r.steer * 0.12);
-    bike.act(r, dt);
+    bike.act({ ...r, stand: r.lift }, dt);
+    // The shadow stays on the ground while the bike is in the air.
+    bike.shadow.position.y = ground - alt + 0.05;
     // The barrel stays on the target while the arm is out.
     if (r.aiming > 0) bike.point(r.aimAt ? chest(r.aimAt) : null);
     // Blinks while it cannot be hit, just after getting up.
@@ -322,13 +370,15 @@ function moveCamera(dt) {
     orbit += dt * 0.18;
     // Phones stand further back, leaving room for the title above and the buttons below.
     const away = MOBILE ? 4.3 : 3.4;
-    camera.position.set(f.pos.x + Math.sin(orbit) * away, 1.35, f.pos.z + Math.cos(orbit) * away);
-    camera.lookAt(f.pos.x, MOBILE ? 0.55 : 0.75, f.pos.z);
+    camera.position.set(f.pos.x + Math.sin(orbit) * away, f.pos.y + 1.35, f.pos.z + Math.cos(orbit) * away);
+    camera.lookAt(f.pos.x, f.pos.y + (MOBILE ? 0.55 : 0.75), f.pos.z);
     camera.fov = 45;
   } else {
     const [back, height, ahead] = [[4.4, 1.85, 7], [7.5, 3.0, 9], [-0.15, 1.52, 14]][cameraMode];
-    const want = f.pos.clone().addScaledVector(f.tan, -back).setY(height);
-    const look = f.pos.clone().addScaledVector(f.tan, ahead).setY(cameraMode === 2 ? 1.1 : 0.9);
+    const alt = Math.max(me.alt, f.pos.y);
+    const want = f.pos.clone().addScaledVector(f.tan, -back).setY(height + (cameraMode === 2 ? alt : Math.max(alt * 0.7 + f.pos.y * 0.3, track.height(me.s - back) - 0.4)));
+    // Looks part way toward the ground ahead, so crests and dips stay in view.
+    const look = f.pos.clone().addScaledVector(f.tan, ahead).setY((cameraMode === 2 ? 1.1 : 0.9) + (alt + track.height(me.s + ahead)) / 2);
     if (cameraMode === 2) want.addScaledVector(f.right, Math.sin(me.roll) * 1.4);
     if (snapCamera || cameraMode === 2) {
       camPos.copy(want);
@@ -372,7 +422,7 @@ function drawMap() {
   racers.forEach((r, i) => {
     map.beginPath();
     map.arc(...xz(track.at(r.s, r.d).pos), r.isPlayer ? 6 : 4, 0, 7);
-    map.fillStyle = r.isPlayer ? '#ff3b4e' : `#${LOOKS[i].accent.toString(16).padStart(6, '0')}`;
+    map.fillStyle = r.isPlayer ? '#ff3b4e' : `#${SUITS[i].accent.toString(16).padStart(6, '0')}`;
     map.fill();
   });
 }
@@ -410,7 +460,7 @@ function finish() {
   const place = order.indexOf(racers[7]) + 1;
   $('headline').textContent = place === 1 ? 'You win!' : `You finished P${place}`;
   $('table').innerHTML = order
-    .map((r) => `<li class="${r.isPlayer ? 'me' : ''}">${r.name} · ${MODELS[LOOKS[racers.indexOf(r)].model].name}<span>${r.finish ? fmt(r.finish) : 'racing'}</span></li>`)
+    .map((r) => `<li class="${r.isPlayer ? 'me' : ''}">${r.name} · ${MODELS[lineup[racers.indexOf(r)]].name}<span>${r.finish ? fmt(r.finish) : 'racing'}</span></li>`)
     .join('');
   $('result').hidden = false;
 }
@@ -445,6 +495,10 @@ function frame(now) {
       stepRace(racers, track, input, clock, dt);
       fight(stepCombat(racers, input, level, dt));
       shake = damp(shake, 0, 6, dt);
+      if (racers[7].thud) {
+        shake = Math.max(shake, Math.min(0.3, racers[7].thud * 0.25));
+        audio.beep(60, 0.2);
+      }
       if (racers[7].hits > hits) {
         hits = racers[7].hits;
         shake = 0.35;

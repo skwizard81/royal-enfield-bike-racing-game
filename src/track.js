@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createCourse } from './course.js';
 
 export const HALF_WIDTH = 7;
 
@@ -35,6 +36,8 @@ export function createTrack() {
   const wrap = (s) => ((s % length) + length) % length;
   const out = { pos: new THREE.Vector3(), tan: new THREE.Vector3(), right: new THREE.Vector3(), curv: 0 };
 
+  const course = createCourse(length, (s) => curv[Math.floor(wrap(s) / step) % count]);
+
   /** Position and frame at distance `s`, `d` meters right of the center line. Reuses one object. */
   function at(s, d = 0) {
     const f = wrap(s) / step;
@@ -44,6 +47,7 @@ export function createTrack() {
     out.tan.lerpVectors(tans[i], tans[j], a).normalize();
     out.right.set(-out.tan.z, 0, out.tan.x);
     out.pos.lerpVectors(pts[i], pts[j], a).addScaledVector(out.right, d);
+    out.pos.y = course.height(s);
     out.curv = curv[i] + (curv[j] - curv[i]) * a;
     return out;
   }
@@ -54,17 +58,17 @@ export function createTrack() {
     return Math.sqrt(best);
   }
 
-  /** Flat strip that follows the road between lateral offsets `d0` and `d1`. */
+  /** Strip that follows the trail's hills between lateral offsets `d0` and `d1`, `y` above them. */
   function ribbon(d0, d1, y, material, uvScale = 8, from = 0, to = length) {
     const pos = [];
     const uv = [];
     const idx = [];
-    const n = Math.max(2, Math.ceil((to - from) / step));
+    const n = Math.max(2, Math.ceil((to - from) / (step / 2)));
     for (let i = 0; i <= n; i++) {
       const s = from + ((to - from) * i) / n;
       for (const d of [d0, d1]) {
         const p = at(s, d).pos;
-        pos.push(p.x, y, p.z);
+        pos.push(p.x, p.y + y, p.z);
         uv.push(d / uvScale, s / uvScale);
       }
       if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
@@ -79,5 +83,5 @@ export function createTrack() {
     return mesh;
   }
 
-  return { length, at, ribbon, distanceTo, wrap, pts };
+  return { length, at, ribbon, distanceTo, wrap, pts, ...course };
 }

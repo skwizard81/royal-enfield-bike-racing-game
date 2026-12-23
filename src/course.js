@@ -1,0 +1,54 @@
+// The dirt course: hills, jump ramps and the obstacles lying on the trail.
+
+export const GRAVITY = 22; // Stronger than real, so jumps feel snappy.
+const RAMP = { rise: 12, drop: 1.5, height: 1.5 };
+
+export function createCourse(length, curvature) {
+  let seed = 41;
+  const random = (a = 0, b = 1) => a + ((seed = (seed * 16807) % 2147483647) / 2147483647) * (b - a);
+  const wrap = (s) => ((s % length) + length) % length;
+
+  /** True where the trail stays nearly straight, so a jump does not throw riders off the bend. */
+  const straight = (s, span) => {
+    for (let k = -10; k <= span; k += 10) if (Math.abs(curvature(wrap(s + k))) > 0.008) return false;
+    return true;
+  };
+
+  const obstacles = [];
+  const kinds = ['ramp', 'log', 'rock', 'mud', 'rock', 'log'];
+  let turn = 0;
+  // The first and last stretches stay clear for the start grid.
+  for (let s = 170; s < length - 90; s += random(55, 95)) {
+    let type = kinds[turn++ % kinds.length];
+    if (type === 'ramp' && !straight(s, 50)) type = 'rock';
+    if (type === 'ramp') obstacles.push({ type, s, d: 0, w: 14, len: RAMP.rise + RAMP.drop });
+    else if (type === 'log') obstacles.push({ type, s, d: random() < 0.5 ? -3.2 : 3.2, w: 6, len: 1 });
+    else if (type === 'rock') obstacles.push({ type, s, d: random(-4.5, 4.5), w: 2, len: 1.6 });
+    else obstacles.push({ type, s, d: random(-3, 3), w: 6, len: 14 });
+  }
+  obstacles.forEach((o, i) => (o.id = i + 1));
+  const ramps = obstacles.filter((o) => o.type === 'ramp');
+
+  /** Trail height in meters at distance `s`. It does not change across the width of the trail. */
+  function height(s) {
+    const at = wrap(s);
+    const turns = (cycles, phase) => Math.sin((at / length) * cycles * Math.PI * 2 + phase);
+    const fromStart = Math.min(at, length - at);
+    const t = Math.min(1, Math.max(0, (fromStart - 40) / 120));
+    let y = (2.8 * turns(9, 0) + 1.1 * turns(23, 1.7)) * t * t * (3 - 2 * t);
+    for (const ramp of ramps) {
+      const x = at - ramp.s;
+      if (x > 0 && x < RAMP.rise) y += RAMP.height * (x / RAMP.rise) ** 1.3;
+      else if (x >= RAMP.rise && x < RAMP.rise + RAMP.drop) y += RAMP.height * (1 - (x - RAMP.rise) / RAMP.drop);
+    }
+    return y;
+  }
+
+  /** Meters along the trail from `s` to the obstacle, negative once passed. */
+  const ahead = (o, s) => {
+    const gap = wrap(o.s - s);
+    return gap > length / 2 ? gap - length : gap;
+  };
+
+  return { obstacles, height, ahead };
+}

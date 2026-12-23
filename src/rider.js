@@ -1,7 +1,6 @@
 import { MOBILE } from './device.js';
 import * as THREE from 'three';
 import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
-import { createRifle } from './gunner.js';
 import { blend, limb, oval, sculpt } from './sculpt.js';
 import { GRIPS } from './enfield.js';
 import { canvasTexture, rand } from './util.js';
@@ -236,9 +235,9 @@ function helmetGeometry() {
   return (helmetGeo = geo);
 }
 
-/** Shoulder, elbow and wrist of the arm that leaves the bar to shoot. */
-export function rightArm(posture) {
-  const { shoulder, elbow, wrist } = geometry(posture).sides[0];
+/** Shoulder, elbow and wrist of the arm that leaves the bar to throw. */
+export function leftArm(posture) {
+  const { shoulder, elbow, wrist } = geometry(posture).sides[1];
   return { shoulder, elbow, wrist };
 }
 
@@ -273,7 +272,7 @@ function printName(rider, suit, back, name) {
   rider.add(decal);
 }
 
-/** A tucked rider in race leathers, with a rifle slung across the back. */
+/** A tucked rider in race leathers, with an optional name on the back. */
 export function createRider(suitColor, accentColor, posture, name) {
   const shapes = geometry(posture);
   const rider = new THREE.Group();
@@ -298,16 +297,6 @@ export function createRider(suitColor, accentColor, posture, name) {
   for (const mesh of [suit, add(shapes.gloves, gloveMat), add(shapes.boots, bootMat)]) mesh.userData.body = true;
   if (name) printName(rider, suit, shapes.back, name);
 
-  // Slung low across the back, under the name.
-  const { point, normal, spine } = onBack(suit, shapes.back, 1.0, -0.235);
-  const rifle = createRifle();
-  const along = new THREE.Vector3(0.95, 0, 0).addScaledVector(spine, 0.2).normalize();
-  const flat = new THREE.Vector3().crossVectors(along, normal);
-  rifle.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(normal, flat.crossVectors(along, normal), along));
-  rifle.position.copy(point).addScaledVector(normal, 0.04).addScaledVector(along, -0.1);
-  rifle.scale.setScalar(0.82);
-  rifle.name = 'SlungRifle';
-  rider.add(rifle);
 
   const pad = new THREE.SphereGeometry(1, 20, 14);
   for (const { s, knee, hand, elbow, ankle } of shapes.sides) {

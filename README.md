@@ -4,7 +4,7 @@ Unofficial fan project.
 
 **[Play it in your browser](https://skwizard81.github.io/royal-enfield-bike-racing-game/)** (computer or phone).
 
-A 3-lap motorcycle race against 7 computer riders on a coastal city track at sunset. It runs in the browser, on a computer or a phone.
+A 3-lap motorcycle race against 7 computer riders on an off-road dirt trail at sunset, with jumps, logs, boulders and mud. It runs in the browser, on a computer or a phone.
 
 ![The player's Scram 411](docs/screenshot.jpg)
 
@@ -28,7 +28,8 @@ If macOS blocks the file, run `npm start` in this folder instead.
 | Down / S | Brake |
 | Left, Right / A, D | Steer |
 | Space | Nitro |
-| F | Shoot |
+| F | Throw a water ball |
+| Left and right on the start screen | Pick your bike |
 | G | Kick |
 | C | Change camera |
 | P or Esc | Pause |
@@ -37,11 +38,11 @@ If macOS blocks the file, run `npm start` in this folder instead.
 
 ## Fighting
 
-Riders shoot at whoever is ahead of them and kick whoever is alongside, including each other. Your shots hit a rider roughly in line with you, up to 45 m ahead. A rider with no health left falls off, and gets back up after a moment.
+Riders throw water balls at whoever is ahead of them and kick whoever is alongside, including each other. Your throws hit a rider roughly in line with you, up to 45 m ahead. A rider with no health left falls off, and gets back up after a moment.
 
 ## On a phone
 
-Hold the phone upright or sideways. Hold the screen to speed up, lift to slow down and brake, tilt to steer, and use the NITRO button for a burst, FIRE to shoot and KICK to kick. The game offers full screen; on iPhone, use Share, then Add to Home Screen. If the tilt sensor is off or refused, drag your finger left and right to steer. Phones get lighter graphics.
+Hold the phone upright or sideways. Hold the screen to speed up, lift to slow down and brake, tilt to steer, and use the NITRO button for a burst, THROW to throw water balls and KICK to kick. The game offers full screen; on iPhone, use Share, then Add to Home Screen. If the tilt sensor is off or refused, drag your finger left and right to steer. Phones get lighter graphics.
 
 ## Bikes
 
@@ -51,7 +52,7 @@ This is an unofficial, non-commercial fan project. It is not affiliated with or 
 
 ## Credits
 
-* Sky `belfast_sunset_puresky`, textures `asphalt_04`, `coast_sand_01`, `concrete_pavement`, models `street_lamp_01`, `coast_rocks_01` from Poly Haven (https://polyhaven.com), CC0.
+* Sky `belfast_sunset_puresky`, texture `coast_sand_01` from Poly Haven (https://polyhaven.com), CC0.
 * Three.js, MIT license.
 
 ## Racing
