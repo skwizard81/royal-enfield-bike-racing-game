@@ -16,7 +16,7 @@ export function createEffects(scene) {
     const mesh = new THREE.Mesh(ballGeometry, water);
     mesh.visible = false;
     scene.add(mesh);
-    return { mesh, t: 0, time: 1, from: new THREE.Vector3(), aim: null };
+    return { mesh, t: 0, time: 1, from: null, aim: null };
   });
   const drop = new THREE.SphereGeometry(0.06, 6, 5);
   const drops = Array.from({ length: MOBILE ? 48 : 120 }, () => {
@@ -56,12 +56,14 @@ export function createEffects(scene) {
       c.life = 0.7;
       c.sprite.visible = true;
     },
-    /** Sends a ball from `from` to wherever `aim()` is when it arrives. `drift` carries it with the race. */
+    /**
+     * Sends a ball from `from()` to `aim()`. Both are read every frame, so the ball travels with the
+     * moving race. A fixed launch point would be left behind at speed.
+     */
     lob(from, aim, time) {
       const ball = balls[thrown++ % balls.length];
-      ball.from.copy(from);
-      Object.assign(ball, { t: 0, time, aim });
-      ball.mesh.position.copy(from);
+      Object.assign(ball, { t: 0, time, from, aim });
+      ball.mesh.position.copy(from());
       ball.mesh.visible = true;
     },
     splash(at) {
@@ -92,7 +94,7 @@ export function createEffects(scene) {
         if (!b.mesh.visible) continue;
         b.t += dt / b.time;
         const to = b.aim();
-        b.mesh.position.lerpVectors(b.from, to, Math.min(1, b.t));
+        b.mesh.position.lerpVectors(b.from(), to, Math.min(1, b.t));
         b.mesh.position.y += Math.sin(Math.PI * Math.min(1, b.t)) * 1.4;
         // Wobbles like a filled balloon.
         const wobble = Math.sin(b.t * 30) * 0.18;

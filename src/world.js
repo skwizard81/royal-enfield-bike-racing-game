@@ -138,11 +138,9 @@ function standing(track, s, d, object, lift = 0) {
 }
 
 function obstacles(scene, track) {
-  const wood = std(0x6b4526);
-  const cut = std(0xc79a62);
+  const rubber = std(0x121214, 0.75);
   const stone = std(0x8d847b, 0.85, { flatShading: true });
   const mud = std(0x24140c, 0.15, { metalness: 0.3, transparent: true, opacity: 0.93, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 });
-  const plank = std(0x8a6236, 0.8, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 });
   const packed = std(0x6d452c, 0.95, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 });
   const red = std(0xd0342c, 0.6);
   const white = std(0xeeeae0, 0.6);
@@ -155,18 +153,20 @@ function obstacles(scene, track) {
   };
 
   for (const o of track.obstacles) {
-    if (o.type === 'ramp') {
-      // Boards up the face of the jump, with a flag either side of the lip.
-      scene.add(track.ribbon(-HALF_WIDTH + 0.4, HALF_WIDTH - 0.4, 0.065, packed, 4, o.s + 1, o.s + 11.4));
-      scene.add(track.ribbon(-HALF_WIDTH + 0.4, HALF_WIDTH - 0.4, 0.08, plank, 8, o.s + 11.4, o.s + 12.2));
-      for (const side of [-1, 1]) flag(o.s + 12, side * (HALF_WIDTH + 0.2), red);
-    } else if (o.type === 'log') {
-      const log = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.4, o.w, 12).rotateZ(Math.PI / 2), wood);
-      log.add(body);
-      for (const side of [-1, 1]) log.add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 12).rotateZ(Math.PI / 2).translate((side * o.w) / 2, 0, 0), cut));
-      scene.add(standing(track, o.s, o.d, log, 0.34));
-      for (const side of [-1, 1]) flag(o.s, o.d + side * (o.w / 2 + 0.2), red);
+    if (o.type === 'ramp' || o.type === 'crest') {
+      // Darker packed earth up the face, so the jump shows from a distance.
+      scene.add(track.ribbon(-HALF_WIDTH + 0.4, HALF_WIDTH - 0.4, 0.065, packed, 4, o.s + 1, o.s + o.len - 1));
+      if (o.type === 'ramp') for (const side of [-1, 1]) flag(o.s + 12, side * (HALF_WIDTH + 0.2), red);
+    } else if (o.type === 'dip') {
+      continue;
+    } else if (o.type === 'tyres') {
+      // Old tyres half buried in a row across part of the trail.
+      for (let x = -o.w / 2 + 0.45; x <= o.w / 2 - 0.4; x += 0.95) {
+        const tyre = new THREE.Group();
+        tyre.add(new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.14, 10, 20).rotateX(Math.PI / 2), rubber));
+        scene.add(standing(track, o.s, o.d + x, tyre, 0.13));
+      }
+      for (const side of [-1, 1]) flag(o.s, o.d + side * (o.w / 2 + 0.2), white);
     } else if (o.type === 'rock') {
       const boulder = new THREE.Group();
       for (const [x, y, z, r] of [[0, 0.45, 0, 0.85], [0.7, 0.2, 0.4, 0.45], [-0.65, 0.18, -0.3, 0.4]]) {

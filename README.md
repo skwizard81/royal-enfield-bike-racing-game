@@ -4,7 +4,7 @@ Unofficial fan project.
 
 **[Play it in your browser](https://skwizard81.github.io/royal-enfield-bike-racing-game/)** (computer or phone).
 
-A 3-lap motorcycle race against 7 computer riders on an off-road dirt trail at sunset, with jumps, logs, boulders and mud. It runs in the browser, on a computer or a phone.
+A 3-lap motorcycle race against 7 computer riders on an off-road dirt trail at sunset, with jumps, dips, tyres, boulders and mud. It runs in the browser, on a computer or a phone.
 
 ![The player's Scram 411](docs/screenshot.jpg)
 

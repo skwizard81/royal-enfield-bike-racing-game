@@ -290,18 +290,16 @@ function fight(events) {
       const thrower = bikes[racers.indexOf(e.from)];
       thrower.act({ ...e.from, stand: e.from.lift }, 0);
       thrower.point(e.to ? chest(e.to) : null);
-      // Positions ahead are kept in track terms, so the ball stays with the moving race.
       const { from: who, to: target, hit, time } = e;
-      const lane = who.d;
-      const reach = who.s + 30;
-      effects.lob(thrower.hand(), () => {
+      effects.lob(() => thrower.hand(), () => {
         if (target) {
           const at = chest(target);
           // A miss passes just wide of the target.
           if (!hit) at.x += 1.6;
           return at;
         }
-        const at = track.at(reach, lane).pos.clone();
+        // With nobody to aim at, it lands on the trail a little way ahead of the thrower.
+        const at = track.at(who.s + 30, who.d).pos.clone();
         at.y += 0.3;
         return at;
       }, time);
@@ -391,6 +389,11 @@ function moveCamera(dt) {
       camLook.add(move).lerp(look, 1 - Math.exp(-12 * dt));
     }
     camera.position.copy(camPos);
+    // Never dips into the face of a jump the bike has just flown off.
+    if (cameraMode !== 2) {
+      const floor = Math.max(...[-3, -1.5, 0, 1.5, 3].map((x) => track.height(me.s - back + x)));
+      camera.position.y = Math.max(camera.position.y, floor + 1.4);
+    }
     camera.position.x += (Math.random() - 0.5) * shake;
     camera.position.y += (Math.random() - 0.5) * shake;
     camera.lookAt(camLook);

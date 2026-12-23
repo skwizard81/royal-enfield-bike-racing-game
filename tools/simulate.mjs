@@ -21,7 +21,7 @@ function input(me, k, mem, dt) {
     let line = want;
     for (const o of track.obstacles) {
       const gap = track.ahead(o, me.s);
-      if (k.look > 20 && (o.type === 'log' || o.type === 'rock') && gap > 0 && gap < 60 && Math.abs(o.d - line) < o.w / 2 + 0.8) {
+      if (k.look > 20 && (o.type === 'mud' || o.type === 'rock') && gap > 0 && gap < 60 && Math.abs(o.d - line) < o.w / 2 + 0.8) {
         line = o.d > 0 ? o.d - o.w / 2 - 1.2 : o.d + o.w / 2 + 1.2;
       }
     }

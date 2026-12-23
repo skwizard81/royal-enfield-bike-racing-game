@@ -5,8 +5,7 @@ export const THROW_TIME = 0.75; // How long the throwing arm is out.
 export const RELEASE = 0.25; // When the ball leaves the hand.
 const BALL_SPEED = 38; // Meters per second, on top of the speed of the race.
 const SAFE_TIME = 2.5;
-const RANGE = 45;
-const AIM = 1.5; // How far off the shooter's line (meters) a target can be and still be hit.
+const RANGE = 70; // How far ahead a throw reaches, in meters.
 
 // How often rivals throw and how good they are, by difficulty.
 const RIVALS = {
@@ -34,13 +33,13 @@ function hurt(target, damage, events) {
   }
 }
 
-/** Nearest rider ahead and roughly in line. */
-function aim(shooter, racers) {
+/** Nearest rider ahead or level, in any lane. */
+function aim(thrower, racers) {
   let best = null;
   for (const o of racers) {
-    const gap = o.s - shooter.s;
-    if (o === shooter || !canBeHit(o) || gap < 2 || gap > RANGE || Math.abs(o.d - shooter.d) > AIM + gap * 0.04) continue;
-    if (!best || gap < best.s - shooter.s) best = o;
+    const gap = o.s - thrower.s;
+    if (o === thrower || !canBeHit(o) || gap < -2 || gap > RANGE) continue;
+    if (!best || gap < best.s - thrower.s) best = o;
   }
   return best;
 }
@@ -110,7 +109,7 @@ export function stepCombat(racers, input, level, dt) {
     if (r.isPlayer) {
       if (input.fire && r.gunWait <= 0) {
         r.gunWait = 0.8;
-        lob(r, aim(r, racers), true, 34);
+        lob(r, aim(r, racers), true, 100);
       }
       if (input.kick && r.kickWait <= 0) {
         r.kickWait = 0.8;

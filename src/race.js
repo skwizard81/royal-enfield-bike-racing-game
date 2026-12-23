@@ -12,11 +12,11 @@ const EDGE = HALF_WIDTH - 0.7;
  */
 export const TUNE = { grip: 40, wide: 0.6, scrub: 0.1, keep: 0.45, stun: 1 };
 
-// Rival speed (m/s), cornering grip, acceleration, and how far they ease off or push to stay near the player.
+// Rival top speed (m/s), cornering grip, acceleration, and how far ahead of the player they push at the end.
 export const LEVELS = {
-  easy: { top: 57, grip: 62, accel: 13, ease: 0.9, chase: 1.09 },
-  medium: { top: 59, grip: 62, accel: 17, ease: 0.94, chase: 1.13 },
-  hard: { top: 61, grip: 66, accel: 20, ease: 0.96, chase: 1.17 },
+  easy: { top: 55, grip: 62, accel: 13, finale: -26 },
+  medium: { top: 59, grip: 62, accel: 17, finale: -12 },
+  hard: { top: 64, grip: 66, accel: 20, finale: 2 },
 };
 
 /** Direction (-1 left, 1 right) of a bend that needs braking now, or 0. */
@@ -58,8 +58,9 @@ export function createRacers(level = 'medium') {
       top: lv.top + rand(0, 6) - i * 0.3,
       grip: lv.grip + rand(-3, 3),
       accel: lv.accel + rand(0, 2),
-      ease: lv.ease,
-      chase: lv.chase,
+      // Meters ahead of the player this rival likes to ride, and how that shifts on the last lap.
+      spot: [38, -14, 26, -28, 14, -6, 52][i] ?? 0,
+      finale: lv.finale,
       line: rand(-2, 2),
       alt: 0, vy: 0, ground: 0, air: 0, thud: 0, hit: 0,
     });
@@ -93,11 +94,24 @@ function drivePlayer(r, track, racers, input, dt) {
   r.vd = r.steer * Math.min(r.v * 0.35, 13) * (r.air > 0.15 ? 0.4 : 1) - bend * r.v * r.v * 0.13 - Math.sign(bend) * excess * TUNE.wide;
 }
 
+/**
+ * How fast a rival wants to go: the player's speed, corrected toward its own place in the pack.
+ * Rivals surge and drop back around that place. Over the last lap the pack moves to where the
+ * difficulty wants it, which decides how hard winning is.
+ */
+function packSpeed(r, track, player) {
+  if (player.finish) return r.top;
+  const last = clamp((player.s / track.length - (LAPS - 1)) / 0.7, 0, 1);
+  const early = r.spot + 14 * Math.sin(player.s / 170 + r.spot);
+  const spot = early + (r.spot * 0.2 + r.finale - early) * last;
+  const gap = player.s + spot - r.s;
+  // Behind their place they may go faster than the player, but less so at the end, so nitro can win.
+  return clamp(player.v + gap * 0.5, 16, gap > 0 ? 76 + (r.top - 76) * last : r.top);
+}
+
 function driveRival(r, track, racers, player, dt) {
-  let target = Math.min(r.top, cornerSpeed(track, r.s, r.grip, 22));
-  // Keeps the pack close to the player in both directions.
-  target *= clamp(1 + (player.s - r.s) / 1400, r.ease, r.chase);
-  const a = target > r.v ? r.accel * (1 - r.v / 100) : -30;
+  const target = Math.min(packSpeed(r, track, player), cornerSpeed(track, r.s, r.grip, 22));
+  const a = target > r.v ? (r.accel + 8) * (1 - r.v / 110) : -30;
   r.v = Math.max(0, r.v + a * dt);
 
   let want = r.line + clamp(track.at(r.s + 40).curv * 260, -3.5, 3.5);
@@ -105,9 +119,9 @@ function driveRival(r, track, racers, player, dt) {
     const gap = o.s - r.s;
     if (o !== r && gap > 0 && gap < 14 && Math.abs(o.d - want) < 1.8) want = o.d + (o.d > 0 ? -2.4 : 2.4);
   }
-  // Go round logs and rocks in the way.
+  // Go round rocks and mud in the way.
   for (const o of track.obstacles) {
-    if (o.type === 'ramp') continue;
+    if (o.type !== 'rock' && o.type !== 'mud') continue;
     const gap = track.ahead(o, r.s);
     const room = o.w / 2 + 0.8;
     if (gap > 0 && gap < 55 && Math.abs(o.d - want) < room) {
@@ -156,19 +170,26 @@ function hop(r, track, dt) {
   r.ground = ground;
 }
 
-/** Logs, rocks and mud slow whoever rides through them. Jumping over them avoids it. */
+/** Rocks and mud slow whoever rides through them, and tyres bounce them. Jumping over avoids it. */
 function obstruct(r, track, dt) {
   if (r.alt - r.ground > 0.5) return;
   for (const o of track.obstacles) {
-    if (o.type === 'ramp') continue;
+    if (o.type !== 'rock' && o.type !== 'mud' && o.type !== 'tyres') continue;
     const gap = track.ahead(o, r.s);
     if (gap > 0.6 || gap < -o.len || Math.abs(r.d - o.d) > o.w / 2 + 0.25) continue;
     if (o.type === 'mud') r.v = damp(r.v, Math.min(r.v, 26), 2.5, dt);
-    else if (r.hit !== o.id) {
+    else if (o.type === 'tyres') {
+      // A rubber bounce that costs no speed.
+      if (r.hit !== o.id) {
+        r.hit = o.id;
+        r.vy = 6.5;
+        r.alt = r.ground + 0.05;
+      }
+    } else if (r.hit !== o.id) {
       r.hit = o.id;
-      r.v *= o.type === 'rock' ? 0.45 : 0.6;
+      r.v *= 0.45;
       if (r.isPlayer) {
-        r.stun = o.type === 'rock' ? 0.6 : 0.35;
+        r.stun = 0.6;
         r.hits++;
       }
     }
