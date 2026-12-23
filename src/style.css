@@ -101,3 +101,22 @@ ol li span { float: right; font-variant-numeric: tabular-nums; margin-left: 24px
 #fs .row { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
 #fs button { border: 1px solid #fff6; border-radius: 10px; background: #0009; padding: 10px 18px; }
 #fs #fs-go { background: #ff7a59; border-color: #ff7a59; }
+
+/* Phone start screen: title small at the top, buttons at the bottom, the bike clear between them. */
+.touch #menu { gap: 8px; padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(14px, env(safe-area-inset-bottom)); background: linear-gradient(#0d0b14b3, transparent 22%, transparent 68%, #0d0b14cc); }
+.touch #menu h1 { font-size: 24px; letter-spacing: 1px; }
+.touch #menu h1 em { display: inline; }
+.touch #menu .fan { font-size: 10px; margin-top: -4px; }
+.touch #menu #status { font-size: 12px; margin-top: auto; text-align: center; }
+@media (orientation: portrait) {
+  .touch #menu h1 em { display: block; }
+}
+/* Sideways phones are short, so RACE and the levels share one row. */
+@media (orientation: landscape) {
+  .touch #menu { flex-flow: row wrap; justify-content: center; align-content: flex-start; align-items: center; }
+  .touch #menu h1, .touch #menu .fan { flex-basis: 100%; }
+  .touch #menu #status { flex-basis: 100%; font-size: 11px; margin-top: 0; }
+  /* Pushes the buttons to the bottom. dvh leaves out the browser's own toolbars. */
+  .touch #menu .fan::after { content: ''; display: block; height: calc(100dvh - 176px); }
+  .touch #menu #go { padding: 8px 36px; font-size: 17px; }
+}

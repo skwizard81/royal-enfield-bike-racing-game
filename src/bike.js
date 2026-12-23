@@ -1,7 +1,8 @@
 import { SEAT_DROP } from './scram.js';
 import * as THREE from 'three';
 import { createEnfield, GRIPS, MODELS } from './enfield.js';
-import { createRider } from './rider.js';
+import { createRider, rightArm } from './rider.js';
+import { createAimingArm } from './gunner.js';
 import { canvasTexture } from './util.js';
 
 const WHEEL_RADIUS = 0.325;
@@ -27,29 +28,49 @@ export function createBike(key, look) {
     o.receiveShadow = true;
   });
 
-  const rider = createRider(look.suit, look.accent, spec.pose);
+  const rider = createRider(look.suit, look.accent, spec.pose, look.name);
   if (key === 'scram') rider.position.y -= SEAT_DROP;
   lean.add(model, rider);
 
-  // While kicking, the seated leg on that side is hidden and a stretched one takes its place.
-  const kickSide = { value: 0 };
+  // While kicking or aiming, the seated limb is cut away and a posed one takes its place.
+  const arm = rightArm(spec.pose);
+  const cut = {
+    kickSide: { value: 0 },
+    armOut: { value: 0 },
+    shoulder: { value: new THREE.Vector3(...arm.shoulder) },
+    elbow: { value: new THREE.Vector3(...arm.elbow) },
+    wrist: { value: new THREE.Vector3(...arm.wrist) },
+  };
   rider.traverse((o) => {
-    if (!o.isMesh) return;
-    // Some parts, such as the helmet, have several materials.
-    const patch = (source) => {
-      const material = source.clone();
-      material.onBeforeCompile = (shader) => {
-        shader.uniforms.kickSide = kickSide;
-        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
-        shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 vRest;\nuniform float kickSide;')
-          .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vRest.x * kickSide > 0.09 && vRest.y < 0.9 && vRest.z > -0.3) discard;');
-      };
-      material.customProgramCacheKey = () => 'kick';
-      return material;
+    if (!o.userData.body) return;
+    const material = o.material.clone();
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, cut);
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+          varying vec3 vRest;
+          uniform float kickSide;
+          uniform float armOut;
+          uniform vec3 shoulder;
+          uniform vec3 elbow;
+          uniform vec3 wrist;
+          float along(vec3 a, vec3 b) { return clamp(dot(vRest - a, b - a) / dot(b - a, b - a), 0.0, 1.0); }`)
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+          if (vRest.x * kickSide > 0.09 && vRest.y < 0.9 && vRest.z > -0.3) discard;
+          if (armOut > 0.5) {
+            float upper = along(shoulder, elbow);
+            if (upper > 0.25 && distance(vRest, mix(shoulder, elbow, upper)) < 0.09) discard;
+            if (distance(vRest, mix(elbow, wrist, along(elbow, wrist))) < 0.08) discard;
+            if (distance(vRest, wrist) < 0.15) discard;
+          }`);
     };
-    o.material = Array.isArray(o.material) ? o.material.map(patch) : patch(o.material);
+    material.customProgramCacheKey = () => 'limbs';
+    o.material = material;
   });
+  // Elbow and hand armor on the right arm, hidden with it.
+  const armPads = rider.children.filter((o) => o.geometry?.type === 'SphereGeometry' && o.position.x < 0 && o.position.y > 0.95);
+
   const suit = new THREE.MeshStandardMaterial({ color: look.suit, roughness: 0.55 });
   const trim = new THREE.MeshStandardMaterial({ color: look.accent, roughness: 0.45 });
   const limb = (a, b, r, material) => {
@@ -64,18 +85,24 @@ export function createBike(key, look) {
   leg.add(limb([0.12, 0.92, -0.26], [0.52, 0.86, -0.12], 0.085, suit), limb([0.52, 0.86, -0.12], [0.92, 0.72, -0.02], 0.065, trim), limb([0.93, 0.7, -0.04], [1.02, 0.74, 0.1], 0.06, suit));
   leg.visible = false;
 
-  // Pistol, shown in the right hand while firing.
-  const metal = new THREE.MeshStandardMaterial({ color: 0x15161a, metalness: 0.8, roughness: 0.35 });
-  const gun = new THREE.Group();
-  gun.add(limb([0, 0.04, -0.02], [0, 0.04, 0.24], 0.028, metal), limb([0, -0.05, -0.02], [0, 0.03, 0.02], 0.026, metal));
-  const blast = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.34, 8).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(8, 4, 1), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  blast.position.set(0, 0.04, 0.46);
-  gun.add(blast);
-  // The bike faces +Z, so its right hand is on the -X side.
-  const hand = GRIPS[spec.pose];
-  gun.position.set(-hand[0] + 0.03, hand[1] + 0.05, hand[2] + 0.02);
-  gun.visible = false;
-  lean.add(leg, gun);
+  const glove = new THREE.MeshStandardMaterial({ color: 0x121214, roughness: 0.5 });
+  const aimer = createAimingArm(arm.shoulder, suit, glove);
+  aimer.arm.position.y += rider.position.y;
+  const slung = rider.getObjectByName('SlungRifle');
+  lean.add(leg, aimer.arm);
+
+  /** Swings the arm toward a point in the world, or straight ahead without one. */
+  function point(target) {
+    let yaw = 0;
+    let pitch = 0;
+    if (target) {
+      lean.updateWorldMatrix(true, false);
+      const local = lean.worldToLocal(target.clone()).sub(aimer.arm.position);
+      yaw = THREE.MathUtils.clamp(Math.atan2(local.x, local.z), -1.4, 1.4);
+      pitch = THREE.MathUtils.clamp(-Math.atan2(local.y, Math.hypot(local.x, local.z)), -0.35, 0.35);
+    }
+    aimer.arm.rotation.set(pitch, yaw, 0, 'YXZ');
+  }
 
   const flame = new THREE.Mesh(
     new THREE.ConeGeometry(0.07, 0.8, 12, 1, true),
@@ -106,13 +133,24 @@ export function createBike(key, look) {
     lean,
     flame,
     rider,
-    /** Shows kicks, the gun, and the rider thrown off the bike. */
-    act({ kicking, kickSide: side, firing, down, fallSide }, dt) {
+    point,
+    /** World position of the end of the barrel. */
+    muzzle() {
+      aimer.arm.updateWorldMatrix(true, true);
+      return aimer.muzzle.getWorldPosition(new THREE.Vector3());
+    },
+    /** Shows kicks, the raised rifle, and the rider thrown off the bike. */
+    act({ kicking, kickSide: side, firing, aiming, down, fallSide }, dt) {
       // Positive `side` is to the rider's right, which is -X on the model.
-      kickSide.value = kicking > 0 ? -side : 0;
+      cut.kickSide.value = kicking > 0 ? -side : 0;
       leg.visible = kicking > 0;
       leg.scale.x = -side;
-      gun.visible = firing > 0;
+      const armed = aiming > 0 && down <= 0;
+      cut.armOut.value = armed ? 1 : 0;
+      aimer.arm.visible = armed;
+      aimer.flash.visible = firing > 0.04;
+      slung.visible = !armed;
+      for (const pad of armPads) pad.visible = !armed;
       if (down > 0) {
         if (rider.parent !== root) root.add(rider);
         const k = 1 - Math.exp(-6 * dt);

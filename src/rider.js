@@ -1,5 +1,7 @@
 import { MOBILE } from './device.js';
 import * as THREE from 'three';
+import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
+import { createRifle } from './gunner.js';
 import { blend, limb, oval, sculpt } from './sculpt.js';
 import { GRIPS } from './enfield.js';
 import { canvasTexture, rand } from './util.js';
@@ -234,8 +236,45 @@ function helmetGeometry() {
   return (helmetGeo = geo);
 }
 
-/** A tucked rider in race leathers. `grip` is where the right hand holds the bar. */
-export function createRider(suitColor, accentColor, posture) {
+/** Shoulder, elbow and wrist of the arm that leaves the bar to shoot. */
+export function rightArm(posture) {
+  const { shoulder, elbow, wrist } = geometry(posture).sides[0];
+  return { shoulder, elbow, wrist };
+}
+
+/** A point on the rider's back, the way it faces and the way up the spine. `y` and `z` are for a tucked rider. */
+function onBack(mesh, back, y, z) {
+  const normal = new THREE.Vector3(...raise([0, HIP_Y + 0.73, HIP_Z - 0.68], back)).sub(new THREE.Vector3(0, HIP_Y, HIP_Z)).normalize();
+  const spine = new THREE.Vector3(0, -normal.z, normal.y);
+  const point = new THREE.Vector3(...raise([0, y, z], back));
+  const hit = new THREE.Raycaster(point.clone().addScaledVector(normal, 0.4), normal.clone().negate()).intersectObject(mesh)[0];
+  return { point: hit?.point ?? point, normal, spine };
+}
+
+function printName(rider, suit, back, name) {
+  const art = canvasTexture(512, 144, (g) => {
+    g.font = 'italic 900 112px "Avenir Next Condensed", sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineWidth = 12;
+    g.strokeStyle = '#0b0b0d';
+    g.strokeText(name, 256, 76, 490);
+    g.fillStyle = '#ffffff';
+    g.fillText(name, 256, 76, 490);
+  });
+  const { point, normal, spine } = onBack(suit, back, 1.215, -0.09);
+  const frame = new THREE.Object3D();
+  frame.up.copy(spine);
+  frame.lookAt(normal);
+  const decal = new THREE.Mesh(
+    new DecalGeometry(suit, point, frame.rotation, new THREE.Vector3(0.29, 0.082, 0.14)),
+    new THREE.MeshStandardMaterial({ map: art, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -4, emissive: 0xffffff, emissiveMap: art, emissiveIntensity: 0.25 }),
+  );
+  rider.add(decal);
+}
+
+/** A tucked rider in race leathers, with a rifle slung across the back. */
+export function createRider(suitColor, accentColor, posture, name) {
   const shapes = geometry(posture);
   const rider = new THREE.Group();
   const leather = new THREE.MeshPhysicalMaterial({
@@ -254,9 +293,21 @@ export function createRider(suitColor, accentColor, posture) {
     parent.add(m);
     return m;
   };
-  add(liverySuit(shapes.suit, shapes.sides, shapes.back, suitColor, accentColor), leather);
-  add(shapes.gloves, gloveMat);
-  add(shapes.boots, bootMat);
+  const suit = add(liverySuit(shapes.suit, shapes.sides, shapes.back, suitColor, accentColor), leather);
+  // The suit, gloves and boots can have a limb cut away while it kicks or aims.
+  for (const mesh of [suit, add(shapes.gloves, gloveMat), add(shapes.boots, bootMat)]) mesh.userData.body = true;
+  if (name) printName(rider, suit, shapes.back, name);
+
+  // Slung low across the back, under the name.
+  const { point, normal, spine } = onBack(suit, shapes.back, 1.0, -0.235);
+  const rifle = createRifle();
+  const along = new THREE.Vector3(0.95, 0, 0).addScaledVector(spine, 0.2).normalize();
+  const flat = new THREE.Vector3().crossVectors(along, normal);
+  rifle.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(normal, flat.crossVectors(along, normal), along));
+  rifle.position.copy(point).addScaledVector(normal, 0.04).addScaledVector(along, -0.1);
+  rifle.scale.setScalar(0.82);
+  rifle.name = 'SlungRifle';
+  rider.add(rifle);
 
   const pad = new THREE.SphereGeometry(1, 20, 14);
   for (const { s, knee, hand, elbow, ankle } of shapes.sides) {

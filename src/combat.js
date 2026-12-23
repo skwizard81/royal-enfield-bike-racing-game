@@ -13,7 +13,7 @@ const RIVALS = {
 };
 
 export function armRacers(racers) {
-  racers.forEach((r, i) => Object.assign(r, { health: 100, down: 0, safe: 0, gunWait: 3 + i * 0.4, kickWait: 2, kicking: 0, kickSide: 1, firing: 0 }));
+  racers.forEach((r, i) => Object.assign(r, { health: 100, down: 0, safe: 0, gunWait: 3 + i * 0.4, kickWait: 2, kicking: 0, kickSide: 1, firing: 0, aiming: 0, aimAt: null }));
 }
 
 const canFight = (r) => r.down <= 0 && !r.finish;
@@ -48,6 +48,8 @@ function alongside(r, racers) {
 
 function shoot(r, target, hits, damage, events) {
   r.firing = 0.12;
+  r.aiming = 0.8;
+  r.aimAt = target;
   events.push({ type: 'shot', from: r, to: target, hit: !!target && hits });
   if (target && hits) hurt(target, damage, events);
 }
@@ -71,6 +73,7 @@ export function stepCombat(racers, input, level, dt) {
     r.kickWait -= dt;
     r.kicking = Math.max(0, r.kicking - dt);
     r.firing = Math.max(0, r.firing - dt);
+    r.aiming = Math.max(0, r.aiming - dt);
     r.safe = Math.max(0, r.safe - dt);
     if (r.down > 0) {
       r.down -= dt;

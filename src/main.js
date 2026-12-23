@@ -29,7 +29,7 @@ const LOOKS = [
   { model: 'hunter', paint: 0x6b2fbf, trim: 0xe8e8f0, suit: 0x1b1130, accent: 0xb48cff },
   { model: 'meteor', paint: 0x8d0f18, trim: 0x101012, suit: 0x141418, accent: 0x00d8e6 },
   { model: 'bullet', paint: 0x0b0b0d, trim: 0xc9a85c, suit: 0x26201c, accent: 0xe9e9ee },
-  { model: 'scram', paint: 0xe60f08, trim: 0x0e0e10, suit: 0x17171d, accent: 0xe01b2c },
+  { model: 'scram', paint: 0xe60f08, trim: 0x0e0e10, suit: 0x17171d, accent: 0xe01b2c, name: 'SOMESH' },
 ];
 
 document.body.classList.toggle('touch', MOBILE);
@@ -268,7 +268,10 @@ function fight(events) {
   const me = racers[7];
   for (const e of events) {
     if (e.type === 'shot') {
-      const from = chest(e.from);
+      const shooter = bikes[racers.indexOf(e.from)];
+      shooter.act(e.from, 0);
+      shooter.point(e.to ? chest(e.to) : null);
+      const from = shooter.muzzle();
       const ahead = track.at(e.from.s + 45, e.from.d).pos.clone().setY(1);
       const to = e.to ? chest(e.to) : ahead;
       // A miss passes just wide of the target.
@@ -297,6 +300,8 @@ function placeBikes(dt) {
     bike.root.rotation.y = Math.atan2(f.tan.x, f.tan.z) - Math.atan2(r.vd, Math.max(r.v, 18));
     bike.update(dt, r.v, r.roll, -r.steer * 0.12);
     bike.act(r, dt);
+    // The barrel stays on the target while the arm is out.
+    if (r.aiming > 0) bike.point(r.aimAt ? chest(r.aimAt) : null);
     // Blinks while it cannot be hit, just after getting up.
     bike.root.visible = !(r.safe > 0 && Math.floor(r.safe * 10) % 2);
     bike.flame.visible = r.boosting;
@@ -315,8 +320,10 @@ function moveCamera(dt) {
   const speed = me.v / 92;
   if (state === 'menu') {
     orbit += dt * 0.18;
-    camera.position.set(f.pos.x + Math.sin(orbit) * 3.4, 1.35, f.pos.z + Math.cos(orbit) * 3.4);
-    camera.lookAt(f.pos.x, 0.75, f.pos.z);
+    // Phones stand further back, leaving room for the title above and the buttons below.
+    const away = MOBILE ? 4.3 : 3.4;
+    camera.position.set(f.pos.x + Math.sin(orbit) * away, 1.35, f.pos.z + Math.cos(orbit) * away);
+    camera.lookAt(f.pos.x, MOBILE ? 0.55 : 0.75, f.pos.z);
     camera.fov = 45;
   } else {
     const [back, height, ahead] = [[4.4, 1.85, 7], [7.5, 3.0, 9], [-0.15, 1.52, 14]][cameraMode];
@@ -344,6 +351,8 @@ function moveCamera(dt) {
   bikes[7].rider.visible = !(cameraMode === 2 && state !== 'menu');
   // An upright screen is narrow, so zoom out to keep the riders alongside in view.
   camera.zoom = camera.aspect < 1 ? 0.72 : 1;
+  // On the start screen the whole length of the bike has to fit across an upright phone.
+  if (state === 'menu') camera.zoom = Math.min(1, camera.aspect * 1.35);
   camera.updateProjectionMatrix();
   grade.uniforms.blur.value = state === 'race' ? Math.max(0, speed - 0.45) * 0.07 + (me.boosting ? 0.035 : 0) : 0;
   sun.target.position.copy(f.pos);
