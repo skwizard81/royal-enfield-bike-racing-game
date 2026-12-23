@@ -2,6 +2,8 @@
 
 Unofficial fan project.
 
+**[Play it in your browser](https://skwizard81.github.io/royal-enfield-bike-racing-game/)** (keyboard needed).
+
 A 3-lap motorcycle race against 7 computer riders on a coastal city track at sunset. It runs in the browser and needs a keyboard.
 
 ![The player's Scram 411](docs/screenshot.jpg)
